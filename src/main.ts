@@ -1,0 +1,643 @@
+import {
+  extractEmails,
+  filterEmails,
+  formatEmails,
+  getUtf8ByteLength,
+  MAX_INPUT_BYTES,
+  OUTPUT_RENDER_LIMIT,
+  shouldUseWorker,
+  type ExtractionResult,
+  type FilterOptions,
+  type FormatOptions,
+  type Separator,
+} from './extractor.ts';
+import { SAMPLE_TEXT } from './sample.ts';
+import { getLimitPresentation } from './limits.ts';
+import { icon } from './icons.ts';
+
+interface WorkerRequest {
+  id: number;
+  text: string;
+  options: { recognizeObfuscated: boolean };
+}
+
+interface WorkerSuccess {
+  id: number;
+  ok: true;
+  result: ExtractionResult;
+}
+
+interface WorkerFailure {
+  id: number;
+  ok: false;
+  message: string;
+}
+
+type WorkerResponse = WorkerSuccess | WorkerFailure;
+
+const byId = <T extends HTMLElement>(id: string): T => {
+  const element = document.getElementById(id);
+  if (!element) throw new Error(`Missing required interface element: ${id}`);
+  return element as T;
+};
+
+const sourceText = byId<HTMLTextAreaElement>('source-text');
+const outputText = byId<HTMLTextAreaElement>('output-text');
+const fileInput = byId<HTMLInputElement>('file-input');
+const inputPanel = byId<HTMLElement>('input-panel');
+const statusMessage = byId<HTMLParagraphElement>('status-message');
+const extractButton = byId<HTMLButtonElement>('extract-button');
+const copyButton = byId<HTMLButtonElement>('copy-button');
+const selectAllButton = byId<HTMLButtonElement>('select-all-button');
+const downloadTxtButton = byId<HTMLButtonElement>('download-txt-button');
+const downloadCsvButton = byId<HTMLButtonElement>('download-csv-button');
+const renderLimitRow = byId<HTMLDivElement>('render-limit-row');
+const renderLimitLabel = byId<HTMLSpanElement>('render-limit-label');
+const showAllButton = byId<HTMLButtonElement>('show-all-button');
+const domainList = byId<HTMLUListElement>('domain-list');
+const statsGrid = byId<HTMLDivElement>('stats-grid');
+const domainLimitRow = byId<HTMLDivElement>('domain-limit-row');
+const domainLimitLabel = byId<HTMLSpanElement>('domain-limit-label');
+const showAllDomainsButton = byId<HTMLButtonElement>('show-all-domains-button');
+const confirmDialog = byId<HTMLDialogElement>('confirm-dialog');
+const confirmTitle = byId<HTMLHeadingElement>('confirm-title');
+const confirmCopy = byId<HTMLParagraphElement>('confirm-copy');
+const acceptConfirmButton = byId<HTMLButtonElement>('accept-confirm-button');
+const cancelConfirmButton = byId<HTMLButtonElement>('cancel-confirm-button');
+
+const separatorSelect = byId<HTMLSelectElement>('separator-select');
+const customSeparatorInput = byId<HTMLInputElement>('custom-separator');
+const sortButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-sort]'));
+const groupSizeInput = byId<HTMLInputElement>('group-size');
+const lowercaseToggle = byId<HTMLInputElement>('lowercase-toggle');
+const groupDomainToggle = byId<HTMLInputElement>('group-domain-toggle');
+const containsFilter = byId<HTMLInputElement>('contains-filter');
+const domainFilter = byId<HTMLInputElement>('domain-filter');
+const excludeFilter = byId<HTMLInputElement>('exclude-filter');
+const obfuscatedToggle = byId<HTMLInputElement>('obfuscated-toggle');
+
+byId<HTMLSpanElement>('import-icon').innerHTML = icon('upload', 16);
+byId<HTMLSpanElement>('copy-icon').innerHTML = icon('copy', 16);
+byId<HTMLSpanElement>('extract-icon').innerHTML = icon('mail', 20);
+
+let currentResult: ExtractionResult | null = null;
+let currentFilteredEmails: string[] = [];
+let currentFormattedOutput = '';
+let showAllOutput = false;
+let showAllDomains = false;
+let pendingConfirmation: (() => void) | null = null;
+let workerRequestId = 0;
+let activeWorker: Worker | null = null;
+
+const statElements = {
+  found: byId<HTMLOutputElement>('stat-found'),
+  unique: byId<HTMLOutputElement>('stat-unique'),
+  duplicates: byId<HTMLOutputElement>('stat-duplicates'),
+  invalid: byId<HTMLOutputElement>('stat-invalid'),
+  domains: byId<HTMLOutputElement>('stat-domains'),
+};
+
+function setStatus(
+  message: string,
+  kind: 'normal' | 'success' | 'warning' | 'error' = 'normal',
+): void {
+  statusMessage.textContent = message;
+  statusMessage.dataset.kind = kind;
+  statusMessage.setAttribute('role', kind === 'error' ? 'alert' : 'status');
+  statusMessage.setAttribute('aria-live', kind === 'error' ? 'assertive' : 'polite');
+}
+
+function setProcessing(processing: boolean): void {
+  document.documentElement.classList.toggle('is-processing', processing);
+  extractButton.disabled = processing;
+  extractButton.setAttribute('aria-busy', String(processing));
+  byId<HTMLSpanElement>('output-state').textContent = processing
+    ? 'Processing'
+    : currentResult
+      ? 'Complete'
+      : 'Ready';
+}
+
+function updateCharacterCount(): void {
+  const count = sourceText.value.length;
+  byId<HTMLSpanElement>('character-count').textContent = `${count.toLocaleString(
+    'en-US',
+  )} characters`;
+}
+
+function updateStats(result: ExtractionResult | null): void {
+  statsGrid.hidden = result === null;
+  statElements.found.value = String(result?.found ?? 0);
+  statElements.unique.value = String(result?.unique ?? 0);
+  statElements.duplicates.value = String(result?.duplicates ?? 0);
+  statElements.invalid.value = String(result?.invalid ?? 0);
+  statElements.domains.value = String(result?.domains.length ?? 0);
+  byId<HTMLSpanElement>('unique-badge').textContent = `${(result?.unique ?? 0).toLocaleString(
+    'en-US',
+  )} unique`;
+  byId<HTMLSpanElement>('domain-summary-count').textContent = String(result?.domains.length ?? 0);
+}
+
+function getFilterOptions(): FilterOptions {
+  const selectedSort = sortButtons.find((button) => button.getAttribute('aria-pressed') === 'true')
+    ?.dataset.sort;
+  const sort: FilterOptions['sort'] =
+    selectedSort === 'az' || selectedSort === 'za' ? selectedSort : 'none';
+  return {
+    contains: containsFilter.value,
+    domain: domainFilter.value,
+    exclude: excludeFilter.value,
+    sort,
+    groupByDomain: groupDomainToggle.checked,
+  };
+}
+
+function getFormatOptions(): FormatOptions | null {
+  const separator = separatorSelect.value as Separator;
+  const customSeparator = customSeparatorInput.value;
+  if (separator === 'other' && customSeparator.length === 0) {
+    setStatus('Enter a custom separator to update the output.', 'error');
+    customSeparatorInput.setAttribute('aria-invalid', 'true');
+    return null;
+  }
+  customSeparatorInput.removeAttribute('aria-invalid');
+
+  const rawGroupSize = groupSizeInput.value.trim();
+  let groupSize: number | null = null;
+  if (rawGroupSize !== '') {
+    const parsedGroupSize = Number(rawGroupSize);
+    if (!Number.isInteger(parsedGroupSize) || parsedGroupSize < 2 || parsedGroupSize > 500) {
+      groupSizeInput.setAttribute('aria-invalid', 'true');
+      setStatus('Group size must be a whole number from 2 to 500.', 'error');
+      return null;
+    }
+    groupSize = parsedGroupSize;
+  }
+  groupSizeInput.removeAttribute('aria-invalid');
+
+  return {
+    separator,
+    customSeparator,
+    groupSize,
+    lowercase: lowercaseToggle.checked,
+  };
+}
+
+function renderDomains(result: ExtractionResult): void {
+  const visibleDomains = showAllDomains ? result.domains : result.domains.slice(0, 10);
+  domainList.replaceChildren();
+
+  for (const domain of visibleDomains) {
+    const item = document.createElement('li');
+    item.className = 'domain-row';
+    const name = document.createElement('span');
+    name.textContent = domain.domain;
+    const count = document.createElement('span');
+    count.className = 'domain-count';
+    count.textContent = domain.count.toLocaleString('en-US');
+    item.append(name, count);
+    domainList.append(item);
+  }
+
+  const limitPresentation = getLimitPresentation(
+    result.domains.length,
+    10,
+    'domains',
+    showAllDomains,
+  );
+  domainLimitRow.hidden = !limitPresentation.visible;
+  domainLimitLabel.textContent = limitPresentation.label;
+  showAllDomainsButton.textContent = showAllDomains ? 'Show fewer' : 'Show all';
+}
+
+function renderOutput(): void {
+  if (!currentResult) {
+    currentFilteredEmails = [];
+    currentFormattedOutput = '';
+    outputText.value = '';
+    byId<HTMLSpanElement>('output-count').textContent = '0 emails';
+    renderLimitRow.hidden = true;
+    copyButton.disabled = true;
+    selectAllButton.disabled = true;
+    downloadTxtButton.disabled = true;
+    downloadCsvButton.disabled = true;
+    return;
+  }
+
+  const filtered = filterEmails(currentResult.emails, getFilterOptions());
+  const formatOptions = getFormatOptions();
+  if (!formatOptions) return;
+
+  currentFilteredEmails = filtered;
+  currentFormattedOutput = formatEmails(filtered, formatOptions);
+  const limitPresentation = getLimitPresentation(
+    filtered.length,
+    OUTPUT_RENDER_LIMIT,
+    'results',
+    showAllOutput,
+  );
+  const isLimited = limitPresentation.visible && !showAllOutput;
+  const visibleEmails = isLimited ? filtered.slice(0, OUTPUT_RENDER_LIMIT) : filtered;
+  outputText.value = formatEmails(visibleEmails, formatOptions);
+
+  byId<HTMLSpanElement>('output-count').textContent = `${filtered.length.toLocaleString(
+    'en-US',
+  )} emails`;
+  renderLimitRow.hidden = !limitPresentation.visible;
+  renderLimitLabel.textContent = limitPresentation.label;
+  showAllButton.textContent = showAllOutput ? 'Show first 500' : 'Show all';
+
+  const hasOutput = filtered.length > 0;
+  copyButton.disabled = !hasOutput;
+  selectAllButton.disabled = !hasOutput;
+  downloadTxtButton.disabled = !hasOutput;
+  downloadCsvButton.disabled = !hasOutput;
+
+  if (filtered.length === 0) {
+    setStatus(
+      currentResult.unique === 0
+        ? 'No email addresses found. Your input is still here.'
+        : 'No addresses match these filters.',
+      'warning',
+    );
+  } else if (
+    statusMessage.dataset.kind === 'error' &&
+    !customSeparatorInput.getAttribute('aria-invalid') &&
+    !groupSizeInput.getAttribute('aria-invalid')
+  ) {
+    setStatus(`${filtered.length.toLocaleString('en-US')} addresses ready.`, 'normal');
+  }
+}
+
+function resetExtractionState(): void {
+  currentResult = null;
+  currentFilteredEmails = [];
+  currentFormattedOutput = '';
+  showAllOutput = false;
+  showAllDomains = false;
+  updateStats(null);
+  renderOutput();
+  renderDomains({ emails: [], found: 0, unique: 0, duplicates: 0, invalid: 0, domains: [] });
+  byId<HTMLSpanElement>('output-state').textContent = 'Ready';
+}
+
+function updateFromInput(): void {
+  updateCharacterCount();
+  if (currentResult) {
+    resetExtractionState();
+    setStatus('Input changed. Extract again to refresh the results.', 'normal');
+  }
+  if (getUtf8ByteLength(sourceText.value) > MAX_INPUT_BYTES) {
+    sourceText.setAttribute('aria-invalid', 'true');
+    setStatus('Input is over the 5 MiB limit. Remove some text before extracting.', 'error');
+  } else {
+    sourceText.removeAttribute('aria-invalid');
+  }
+}
+
+function finishExtraction(result: ExtractionResult): void {
+  currentResult = result;
+  showAllOutput = false;
+  showAllDomains = false;
+  updateStats(result);
+  renderDomains(result);
+  renderOutput();
+  byId<HTMLSpanElement>('output-state').textContent = 'Complete';
+  if (result.unique === 0) {
+    setStatus('No email addresses found. Your input is still here.', 'warning');
+  } else {
+    setStatus(`${result.unique.toLocaleString('en-US')} unique addresses extracted.`, 'success');
+  }
+}
+
+function failExtraction(message: string): void {
+  resetExtractionState();
+  setStatus(message, 'error');
+}
+
+function runExtraction(): void {
+  const source = sourceText.value;
+  if (!source.trim()) {
+    failExtraction('Paste or import text before extracting.');
+    sourceText.focus();
+    return;
+  }
+
+  const byteLength = getUtf8ByteLength(source);
+  if (byteLength > MAX_INPUT_BYTES) {
+    sourceText.setAttribute('aria-invalid', 'true');
+    failExtraction('Input is over the 5 MiB limit. Your source text has been preserved.');
+    return;
+  }
+
+  if (activeWorker) {
+    activeWorker.terminate();
+    activeWorker = null;
+  }
+
+  sourceText.removeAttribute('aria-invalid');
+  const options = { recognizeObfuscated: obfuscatedToggle.checked };
+  let lineCount = 1;
+  for (const character of source) {
+    if (character === '\n') lineCount += 1;
+  }
+  const useWorker = shouldUseWorker(byteLength, lineCount);
+
+  setProcessing(true);
+  setStatus('Extracting addresses…', 'normal');
+
+  if (!useWorker) {
+    try {
+      const result = extractEmails(source, options);
+      finishExtraction(result);
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : 'Extraction failed. Please try again.';
+      failExtraction(message);
+    } finally {
+      setProcessing(false);
+    }
+    return;
+  }
+
+  try {
+    const worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
+    activeWorker = worker;
+    const id = ++workerRequestId;
+    worker.onmessage = (event: MessageEvent<WorkerResponse>) => {
+      if (event.data.id !== id) return;
+      worker.terminate();
+      activeWorker = null;
+      setProcessing(false);
+      if (event.data.ok) finishExtraction(event.data.result);
+      else failExtraction(event.data.message);
+    };
+    worker.onerror = () => {
+      worker.terminate();
+      activeWorker = null;
+      setProcessing(false);
+      failExtraction(
+        'The background processor could not complete. Try a smaller input or a supported browser.',
+      );
+    };
+    const request: WorkerRequest = { id, text: source, options };
+    worker.postMessage(request);
+  } catch {
+    setProcessing(false);
+    failExtraction(
+      'Background processing is unavailable in this browser. Your input has been preserved.',
+    );
+  }
+}
+
+function requestConfirmation(
+  title: string,
+  message: string,
+  confirmLabel: string,
+  action: () => void,
+): void {
+  pendingConfirmation = action;
+  confirmTitle.textContent = title;
+  confirmCopy.textContent = message;
+  acceptConfirmButton.textContent = confirmLabel;
+  confirmDialog.showModal();
+  cancelConfirmButton.focus();
+}
+
+function clearAllData(): void {
+  sourceText.value = '';
+  updateCharacterCount();
+  resetExtractionState();
+  containsFilter.value = '';
+  domainFilter.value = '';
+  excludeFilter.value = '';
+  setStatus('Input and results cleared.', 'success');
+  sourceText.focus();
+}
+
+function loadSample(): void {
+  const replaceSample = (): void => {
+    sourceText.value = SAMPLE_TEXT;
+    updateCharacterCount();
+    resetExtractionState();
+    setStatus('Sample text loaded.', 'success');
+    sourceText.focus();
+  };
+
+  if (sourceText.value.trim()) {
+    requestConfirmation(
+      'Replace current input?',
+      'The sample will replace the text currently in the input.',
+      'Replace',
+      replaceSample,
+    );
+  } else {
+    replaceSample();
+  }
+}
+
+function isSupportedFile(file: File): boolean {
+  const extension = file.name.split('.').at(-1)?.toLocaleLowerCase('en-US') ?? '';
+  return extension === 'txt' || extension === 'csv' || extension === 'md';
+}
+
+async function importFiles(files: FileList | File[]): Promise<void> {
+  const selectedFiles = Array.from(files);
+  if (selectedFiles.length === 0) return;
+
+  const unsupported = selectedFiles.find((file) => !isSupportedFile(file));
+  if (unsupported) {
+    setStatus(`Unsupported file: ${unsupported.name}. Choose TXT, CSV or MD.`, 'error');
+    return;
+  }
+
+  const existingBytes = getUtf8ByteLength(sourceText.value);
+  const selectedBytes = selectedFiles.reduce((total, file) => total + file.size, 0);
+  if (existingBytes + selectedBytes > MAX_INPUT_BYTES) {
+    setStatus('The combined input would exceed 5 MiB. Existing text was not changed.', 'error');
+    return;
+  }
+
+  try {
+    const contents = await Promise.all(selectedFiles.map((file) => file.text()));
+    const addition = contents.join('\n');
+    const combined = sourceText.value
+      ? `${sourceText.value}${sourceText.value.endsWith('\n') ? '' : '\n'}${addition}`
+      : addition;
+
+    if (getUtf8ByteLength(combined) > MAX_INPUT_BYTES) {
+      setStatus('The combined input would exceed 5 MiB. Existing text was not changed.', 'error');
+      return;
+    }
+
+    sourceText.value = combined;
+    updateCharacterCount();
+    resetExtractionState();
+    setStatus(
+      `${selectedFiles.length} file${selectedFiles.length === 1 ? '' : 's'} added to the input.`,
+      'success',
+    );
+  } catch {
+    setStatus('A file could not be read. Existing text was not changed.', 'error');
+  }
+}
+
+function csvCell(value: string): string {
+  const spreadsheetSafe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+  return `"${spreadsheetSafe.replace(/"/g, '""')}"`;
+}
+
+function downloadFile(content: string, filename: string, mimeType: string): void {
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = filename;
+  anchor.hidden = true;
+  document.body.append(anchor);
+  anchor.click();
+  anchor.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  setStatus(`${filename} downloaded.`, 'success');
+}
+
+async function copyOutput(): Promise<void> {
+  if (!currentFormattedOutput) return;
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(currentFormattedOutput);
+    } else {
+      throw new Error('Clipboard API unavailable');
+    }
+    setStatus('Copied to clipboard.', 'success');
+  } catch {
+    outputText.focus();
+    outputText.select();
+    const copied = document.execCommand('copy');
+    outputText.setSelectionRange(0, 0);
+    if (copied) setStatus('Copied to clipboard.', 'success');
+    else setStatus('Copy failed. Select the output and copy it manually.', 'error');
+  }
+}
+
+function updateFormatControls(): void {
+  customSeparatorInput.disabled = separatorSelect.value !== 'other';
+  if (separatorSelect.value !== 'other') customSeparatorInput.removeAttribute('aria-invalid');
+  renderOutput();
+}
+
+function refreshVisibleOutput(): void {
+  renderOutput();
+  if (currentResult && currentFilteredEmails.length > 0 && statusMessage.dataset.kind !== 'error') {
+    setStatus(`${currentFilteredEmails.length.toLocaleString('en-US')} addresses ready.`, 'normal');
+  }
+}
+
+sourceText.addEventListener('input', updateFromInput);
+extractButton.addEventListener('click', runExtraction);
+byId<HTMLButtonElement>('sample-button').addEventListener('click', loadSample);
+byId<HTMLButtonElement>('clear-button').addEventListener('click', () => {
+  requestConfirmation(
+    'Clear all data?',
+    'This clears the input and current results. Your formatting preferences will stay.',
+    'Clear',
+    clearAllData,
+  );
+});
+
+fileInput.addEventListener('change', async () => {
+  await importFiles(fileInput.files ?? []);
+  fileInput.value = '';
+});
+
+inputPanel.addEventListener('dragover', (event) => {
+  event.preventDefault();
+  inputPanel.classList.add('is-dragging');
+});
+inputPanel.addEventListener('dragleave', (event) => {
+  const nextTarget = event.relatedTarget;
+  if (!(nextTarget instanceof Node) || !inputPanel.contains(nextTarget)) {
+    inputPanel.classList.remove('is-dragging');
+  }
+});
+inputPanel.addEventListener('drop', async (event) => {
+  event.preventDefault();
+  inputPanel.classList.remove('is-dragging');
+  const droppedFiles = event.dataTransfer?.files;
+  if (droppedFiles) await importFiles(droppedFiles);
+});
+
+copyButton.addEventListener('click', () => void copyOutput());
+selectAllButton.addEventListener('click', () => {
+  if (currentFilteredEmails.length > OUTPUT_RENDER_LIMIT && !showAllOutput) {
+    showAllOutput = true;
+    renderOutput();
+  }
+  outputText.focus();
+  outputText.select();
+});
+downloadTxtButton.addEventListener('click', () => {
+  if (currentFormattedOutput) {
+    downloadFile(currentFormattedOutput, 'emaillift-emails.txt', 'text/plain;charset=utf-8');
+  }
+});
+downloadCsvButton.addEventListener('click', () => {
+  if (currentFilteredEmails.length === 0) return;
+  const csvEmails = lowercaseToggle.checked
+    ? currentFilteredEmails.map((email) => email.toLocaleLowerCase('en-US'))
+    : currentFilteredEmails;
+  const csv = ['email', ...csvEmails.map(csvCell)].join('\r\n');
+  downloadFile(`\uFEFF${csv}`, 'emaillift-emails.csv', 'text/csv;charset=utf-8');
+});
+
+showAllButton.addEventListener('click', () => {
+  showAllOutput = !showAllOutput;
+  renderOutput();
+});
+showAllDomainsButton.addEventListener('click', () => {
+  showAllDomains = !showAllDomains;
+  if (currentResult) renderDomains(currentResult);
+});
+
+separatorSelect.addEventListener('change', updateFormatControls);
+customSeparatorInput.addEventListener('input', refreshVisibleOutput);
+sortButtons.forEach((button) => {
+  button.addEventListener('click', () => {
+    sortButtons.forEach((candidate) => {
+      candidate.setAttribute('aria-pressed', String(candidate === button));
+    });
+    refreshVisibleOutput();
+  });
+});
+groupSizeInput.addEventListener('input', refreshVisibleOutput);
+lowercaseToggle.addEventListener('change', refreshVisibleOutput);
+groupDomainToggle.addEventListener('change', refreshVisibleOutput);
+containsFilter.addEventListener('input', refreshVisibleOutput);
+domainFilter.addEventListener('input', refreshVisibleOutput);
+excludeFilter.addEventListener('input', refreshVisibleOutput);
+obfuscatedToggle.addEventListener('change', () => {
+  if (currentResult) setStatus('Extraction option changed. Extract again to apply it.', 'normal');
+});
+
+acceptConfirmButton.addEventListener('click', () => {
+  confirmDialog.close();
+  const action = pendingConfirmation;
+  pendingConfirmation = null;
+  action?.();
+});
+cancelConfirmButton.addEventListener('click', () => {
+  pendingConfirmation = null;
+  confirmDialog.close();
+});
+confirmDialog.addEventListener('cancel', () => {
+  pendingConfirmation = null;
+});
+
+window.addEventListener('beforeunload', () => {
+  activeWorker?.terminate();
+});
+
+updateCharacterCount();
+updateStats(null);
+renderOutput();
+setStatus('');

@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="whitesmoke" />
+    <meta
+      name="description"
+      content="Extract email addresses from text and files. Remove duplicates, filter results, and download a clean list privately in your browser."
+    />
+    <link rel="stylesheet" href="/src/tokens.css" />
+    <link rel="stylesheet" href="/src/styles.css" />
+    <link rel="canonical" href="https://emaillift.vercel.app/" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="preload" href="/fonts/Inter-Regular.woff2" as="font" type="font/woff2" crossorigin />
+    <link
+      rel="preload"
+      href="/fonts/Inter-SemiBold.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="EmailLift" />
+    <meta property="og:title" content="EmailLift — Email extractor" />
+    <meta
+      property="og:description"
+      content="Extract, clean, and export email lists in your browser."
+    />
+    <meta property="og:url" content="https://emaillift.vercel.app/" />
+    <meta property="og:image" content="https://emaillift.vercel.app/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="EmailLift — Email extractor" />
+    <meta
+      name="twitter:description"
+      content="Extract, clean, and export email lists in your browser."
+    />
+    <meta name="twitter:image" content="https://emaillift.vercel.app/og-image.png" />
+    <title>EmailLift — Email extractor</title>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "EmailLift",
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "Any",
+        "description": "A browser-based email extraction and list-cleaning tool.",
+        "url": "https://emaillift.vercel.app/",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+      }
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <a class="brand" href="/" aria-label="EmailLift home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg
+            viewBox="0 0 32 32"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.1"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <rect x="3.5" y="7.5" width="25" height="18" rx="4" />
+            <path d="m4.5 10 11.5 8.5L27.5 10" />
+            <path d="M21 4.5h6v6M27 4.5l-7 7" />
+          </svg>
+        </span>
+        <span>EmailLift</span>
+      </a>
+      <nav class="header-nav" aria-label="Main navigation">
+        <a href="/privacy">Privacy</a>
+        <a href="/terms">Terms</a>
+      </nav>
+    </header>
+
+    <main id="main" class="page-main">
+      <h1 class="page-heading">Email extractor</h1>
+
+      <section class="tool-card" aria-label="Email extraction tool">
+        <div class="workspace">
+          <section class="panel input-panel" id="input-panel" aria-labelledby="input-title">
+            <div class="panel-heading">
+              <h2 class="panel-title" id="input-title">Input</h2>
+              <div class="panel-tools">
+                <button class="button button--quiet button--small" id="sample-button" type="button">
+                  Sample
+                </button>
+                <button class="button button--quiet button--small" id="clear-button" type="button">
+                  Clear
+                </button>
+              </div>
+            </div>
+            <div class="textarea-wrap">
+              <label class="sr-only" for="source-text">Text to extract email addresses from</label>
+              <textarea
+                class="textarea"
+                id="source-text"
+                spellcheck="false"
+                placeholder="Paste text here"
+                aria-describedby="character-count"
+                autocapitalize="off"
+              ></textarea>
+            </div>
+            <div class="textarea-meta">
+              <span id="character-count">0 characters</span>
+              <div class="meta-actions">
+                <input
+                  class="file-input"
+                  id="file-input"
+                  type="file"
+                  accept=".txt,.csv,.md,text/plain,text/csv,text/markdown"
+                  multiple
+                />
+                <label class="file-input-label" for="file-input">
+                  <span id="import-icon" aria-hidden="true"></span>
+                  Import files
+                </label>
+              </div>
+            </div>
+          </section>
+
+          <div class="extract-row">
+            <button
+              class="button button--primary button--extract"
+              id="extract-button"
+              type="button"
+            >
+              <span id="extract-icon" aria-hidden="true"></span>
+              Extract emails
+            </button>
+          </div>
+
+          <section class="panel output-panel" id="output-panel" aria-labelledby="output-title">
+            <div class="panel-heading">
+              <h2 class="panel-title" id="output-title">Output</h2>
+              <span class="stat-label" id="unique-badge" aria-live="polite">0 unique</span>
+            </div>
+            <div class="textarea-wrap">
+              <label class="sr-only" for="output-text">Extracted email addresses</label>
+              <textarea
+                class="textarea"
+                id="output-text"
+                readonly
+                spellcheck="false"
+                placeholder="Email results"
+                aria-describedby="output-count"
+              ></textarea>
+            </div>
+            <div class="textarea-meta">
+              <span id="output-count" aria-live="polite">0 emails</span>
+              <span id="output-state">Ready</span>
+            </div>
+            <div class="render-limit-row" id="render-limit-row" hidden>
+              <span id="render-limit-label">Showing 500 results</span>
+              <button class="button button--quiet button--small" id="show-all-button" type="button">
+                Show all
+              </button>
+            </div>
+            <div class="output-actions">
+              <button class="button button--secondary" id="copy-button" type="button" disabled>
+                <span id="copy-icon" aria-hidden="true"></span>Copy
+              </button>
+              <button
+                class="button button--secondary"
+                id="select-all-button"
+                type="button"
+                disabled
+              >
+                Select all
+              </button>
+              <button
+                class="button button--secondary"
+                id="download-txt-button"
+                type="button"
+                aria-label="Download emaillift-emails.txt"
+                disabled
+              >
+                Download .txt
+              </button>
+              <button
+                class="button button--secondary"
+                id="download-csv-button"
+                type="button"
+                aria-label="Download emaillift-emails.csv"
+                disabled
+              >
+                Download .csv
+              </button>
+            </div>
+          </section>
+        </div>
+
+        <div class="stats-grid" id="stats-grid" aria-label="Extraction statistics" hidden>
+          <div class="stat-card">
+            <output class="stat-value" id="stat-found">0</output
+            ><span class="stat-label">Found</span>
+          </div>
+          <div class="stat-card">
+            <output class="stat-value" id="stat-unique">0</output
+            ><span class="stat-label">Unique</span>
+          </div>
+          <div class="stat-card">
+            <output class="stat-value" id="stat-duplicates">0</output
+            ><span class="stat-label">Duplicates</span>
+          </div>
+          <div class="stat-card">
+            <output class="stat-value" id="stat-invalid">0</output
+            ><span class="stat-label">Invalid</span>
+          </div>
+          <div class="stat-card">
+            <output class="stat-value" id="stat-domains">0</output
+            ><span class="stat-label">Domains</span>
+          </div>
+        </div>
+
+        <details class="domain-details" id="domain-details">
+          <summary class="details-summary">
+            <span>Domain summary</span><span id="domain-summary-count">0</span>
+          </summary>
+          <ul class="domain-list" id="domain-list"></ul>
+          <div class="render-limit-row" id="domain-limit-row" hidden>
+            <span id="domain-limit-label">Showing first 10 domains</span>
+            <button
+              class="button button--quiet button--small"
+              id="show-all-domains-button"
+              type="button"
+            >
+              Show all
+            </button>
+          </div>
+        </details>
+
+        <details class="settings-details" id="settings-details">
+          <summary class="details-summary">Format &amp; filters</summary>
+          <div class="settings-content">
+            <section class="settings-section" aria-labelledby="format-title">
+              <h3 class="settings-section-title" id="format-title">Format</h3>
+              <div class="settings-grid">
+                <label class="field" for="separator-select">
+                  <span class="field-label">Separator</span>
+                  <select class="control" id="separator-select">
+                    <option value="newline" selected>New line</option>
+                    <option value="comma">Comma</option>
+                    <option value="pipe">Pipe</option>
+                    <option value="colon">Colon</option>
+                    <option value="semicolon">Semicolon</option>
+                    <option value="tab">Tab</option>
+                    <option value="other">Other</option>
+                  </select>
+                </label>
+                <label class="field" for="custom-separator">
+                  <span class="field-label">Custom separator</span>
+                  <input
+                    class="text-control"
+                    id="custom-separator"
+                    type="text"
+                    maxlength="8"
+                    placeholder="Custom value"
+                    disabled
+                  />
+                </label>
+                <div class="field">
+                  <span class="field-label">Sort</span>
+                  <div class="segmented-control" role="group" aria-label="Sort output">
+                    <button type="button" data-sort="none" aria-pressed="true">None</button>
+                    <button type="button" data-sort="az" aria-pressed="false">A–Z</button>
+                    <button type="button" data-sort="za" aria-pressed="false">Z–A</button>
+                  </div>
+                </div>
+                <label class="field" for="group-size">
+                  <span class="field-label">Group by N</span>
+                  <input
+                    class="text-control"
+                    id="group-size"
+                    type="number"
+                    min="2"
+                    max="500"
+                    step="1"
+                    inputmode="numeric"
+                    placeholder="Off"
+                  />
+                </label>
+              </div>
+              <div class="setting-row">
+                <span class="setting-name">Lowercase output</span>
+                <label class="switch-label" for="lowercase-toggle">
+                  <span class="sr-only">Lowercase output</span>
+                  <input class="switch-input" id="lowercase-toggle" type="checkbox" />
+                </label>
+              </div>
+              <div class="setting-row">
+                <span class="setting-name">Group by domain</span>
+                <label class="switch-label" for="group-domain-toggle">
+                  <span class="sr-only">Group by domain</span>
+                  <input class="switch-input" id="group-domain-toggle" type="checkbox" />
+                </label>
+              </div>
+            </section>
+
+            <section class="settings-section" aria-labelledby="filters-title">
+              <h3 class="settings-section-title" id="filters-title">Filters</h3>
+              <div class="settings-grid">
+                <label class="field" for="contains-filter">
+                  <span class="field-label">Contains</span>
+                  <input
+                    class="text-control"
+                    id="contains-filter"
+                    type="search"
+                    placeholder="Text in address"
+                  />
+                </label>
+                <label class="field" for="domain-filter">
+                  <span class="field-label">Domain</span>
+                  <input
+                    class="text-control"
+                    id="domain-filter"
+                    type="search"
+                    placeholder="Domain name"
+                  />
+                </label>
+                <label class="field" for="exclude-filter">
+                  <span class="field-label">Exclude</span>
+                  <input
+                    class="text-control"
+                    id="exclude-filter"
+                    type="search"
+                    placeholder="Text to exclude"
+                  />
+                </label>
+              </div>
+            </section>
+
+            <section class="settings-section" aria-labelledby="extraction-title">
+              <h3 class="settings-section-title" id="extraction-title">Extraction</h3>
+              <div class="setting-row">
+                <span class="setting-name">Recognize obfuscated addresses</span>
+                <label class="switch-label" for="obfuscated-toggle">
+                  <span class="sr-only">Recognize obfuscated addresses</span>
+                  <input class="switch-input" id="obfuscated-toggle" type="checkbox" />
+                </label>
+              </div>
+            </section>
+          </div>
+        </details>
+
+        <p
+          class="status-message"
+          id="status-message"
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+        ></p>
+      </section>
+
+      <section class="faq-section" aria-labelledby="faq-title">
+        <h2 class="faq-heading" id="faq-title">FAQ</h2>
+        <div class="faq-list">
+          <details class="faq-item">
+            <summary class="faq-summary">Is my text uploaded?</summary>
+            <p class="faq-answer">
+              No. Extraction runs in your browser. Your input is not sent to EmailLift.
+            </p>
+          </details>
+          <details class="faq-item">
+            <summary class="faq-summary">How are duplicates handled?</summary>
+            <p class="faq-answer">
+              Addresses are compared without regard to case. The first version found is kept, and
+              plus tags remain distinct.
+            </p>
+          </details>
+          <details class="faq-item">
+            <summary class="faq-summary">Can EmailLift verify an inbox?</summary>
+            <p class="faq-answer">
+              No. It checks address syntax only. It does not contact mail servers or verify
+              deliverability.
+            </p>
+          </details>
+          <details class="faq-item">
+            <summary class="faq-summary">Which files can I import?</summary>
+            <p class="faq-answer">
+              Plain text, CSV and Markdown files are supported, up to 5 MiB of combined input.
+            </p>
+          </details>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <span class="footer-brand">© 2026 EmailLift</span>
+      <nav class="footer-links" aria-label="Footer navigation">
+        <a href="/privacy">Privacy</a>
+        <a href="/terms">Terms</a>
+      </nav>
+    </footer>
+
+    <dialog
+      class="confirm-dialog"
+      id="confirm-dialog"
+      aria-labelledby="confirm-title"
+      aria-describedby="confirm-copy"
+    >
+      <h2 class="confirm-title" id="confirm-title">Clear all data?</h2>
+      <p class="confirm-copy" id="confirm-copy">This clears the input and current results.</p>
+      <div class="dialog-actions">
+        <button class="button button--secondary" id="cancel-confirm-button" type="button">
+          Cancel
+        </button>
+        <button class="button button--primary" id="accept-confirm-button" type="button">
+          Clear
+        </button>
+      </div>
+    </dialog>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

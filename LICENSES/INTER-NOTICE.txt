@@ -1,0 +1,4 @@
+Inter font family
+Copyright 2016-2023 The Inter Project Authors.
+The included Inter font files are distributed under the SIL Open Font License 1.1. See OFL-1.1.txt.
+Source project: https://github.com/rsms/inter

@@ -41,7 +41,7 @@ or destroy your input the moment you click Extract. EmailLift does the opposite:
 - **Private by design** — extraction runs locally with a Web Worker for large inputs. Your text never leaves the tab.
 - **Your input is safe** — source text is never overwritten, empty results keep your text, and clearing asks first.
 - **Correct, not just fast** — case-insensitive deduplication, plus-addressing kept distinct, input order preserved by default.
-- **Clean Apple-like interface** — one tool, first screen, no clutter, no ads, works from 320px phones to large desktops.
+- **Clean Apple-like interface** — one tool, first screen, no clutter, no ads, works from small phones to large desktops.
 
 ## Features
 

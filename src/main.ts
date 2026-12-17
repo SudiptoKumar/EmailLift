@@ -78,7 +78,6 @@ const obfuscatedToggle = byId<HTMLInputElement>('obfuscated-toggle');
 
 byId<HTMLSpanElement>('import-icon').innerHTML = icon('upload', 16);
 byId<HTMLSpanElement>('copy-icon').innerHTML = icon('copy', 16);
-byId<HTMLSpanElement>('extract-icon').innerHTML = icon('mail', 20);
 
 let currentResult: ExtractionResult | null = null;
 let currentFilteredEmails: string[] = [];

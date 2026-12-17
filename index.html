@@ -3,17 +3,25 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="whitesmoke" />
+    <meta
+      name="twitter:image:alt"
+      content="EmailLift White At logo: blue at sign on a white rounded tile."
+    />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta name="theme-color" content="#0066CC" />
     <meta
       name="description"
-      content="Extract email addresses from text and files. Remove duplicates, filter results, and download a clean list privately in your browser."
+      content="Extract email addresses from text and files, remove duplicates, filter results, and download clean lists for free with private, browser-based processing."
     />
     <link rel="stylesheet" href="/src/tokens.css" />
     <link rel="stylesheet" href="/src/styles.css" />
     <link rel="canonical" href="https://emaillift.vercel.app/" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="icon" href="/favicon.ico" sizes="any" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
+    <link rel="icon" href="/favicon-48.png" type="image/png" sizes="48x48" />
+    <link rel="icon" href="/favicon-96.png" type="image/png" sizes="96x96" />
+    <link rel="icon" href="/favicon-192.png" type="image/png" sizes="192x192" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="preload" href="/fonts/Inter-Regular.woff2" as="font" type="font/woff2" crossorigin />
     <link
@@ -25,33 +33,109 @@
     />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="EmailLift" />
-    <meta property="og:title" content="EmailLift — Email extractor" />
+    <meta
+      property="og:title"
+      content="Email Extractor — Extract Emails from Text Free | EmailLift"
+    />
     <meta
       property="og:description"
-      content="Extract, clean, and export email lists in your browser."
+      content="Extract email addresses from text and files, remove duplicates, filter results, and download clean lists for free with private, browser-based processing."
     />
     <meta property="og:url" content="https://emaillift.vercel.app/" />
     <meta property="og:image" content="https://emaillift.vercel.app/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta
+      property="og:image:alt"
+      content="EmailLift White At logo: blue at sign on a white rounded tile."
+    />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="EmailLift — Email extractor" />
+    <meta
+      name="twitter:title"
+      content="Email Extractor — Extract Emails from Text Free | EmailLift"
+    />
     <meta
       name="twitter:description"
-      content="Extract, clean, and export email lists in your browser."
+      content="Extract email addresses from text and files, remove duplicates, filter results, and download clean lists for free with private, browser-based processing."
     />
     <meta name="twitter:image" content="https://emaillift.vercel.app/og-image.png" />
-    <title>EmailLift — Email extractor</title>
+    <title>Email Extractor — Extract Emails from Text Free | EmailLift</title>
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "SoftwareApplication",
-        "name": "EmailLift",
-        "applicationCategory": "UtilitiesApplication",
-        "operatingSystem": "Any",
-        "description": "A browser-based email extraction and list-cleaning tool.",
-        "url": "https://emaillift.vercel.app/",
-        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://emaillift.vercel.app/#website",
+            "name": "EmailLift",
+            "url": "https://emaillift.vercel.app/",
+            "inLanguage": "en"
+          },
+          {
+            "@type": "SoftwareApplication",
+            "@id": "https://emaillift.vercel.app/#software",
+            "name": "EmailLift",
+            "applicationCategory": "UtilitiesApplication",
+            "operatingSystem": "Any",
+            "description": "A free browser-based email extractor for finding, cleaning, filtering, and exporting email addresses.",
+            "url": "https://emaillift.vercel.app/",
+            "logo": "https://emaillift.vercel.app/logo.svg",
+            "image": "https://emaillift.vercel.app/og-image.png",
+            "featureList": [
+              "Extract recognizable email addresses from pasted text",
+              "Import TXT, CSV, and Markdown files locally in the browser",
+              "Remove duplicates case-insensitively while keeping the first-seen spelling",
+              "Filter results by included text, domain, and excluded text",
+              "Sort, group, and format extracted addresses",
+              "Download results as TXT or CSV files"
+            ],
+            "isAccessibleForFree": true,
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            }
+          },
+          {
+            "@type": "FAQPage",
+            "@id": "https://emaillift.vercel.app/#faq",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "Is my text uploaded?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "No. Extraction runs in your browser. Your input is not sent to EmailLift."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "How are duplicates handled?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Addresses are compared without regard to case. The first version found is kept, and plus tags remain distinct."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Can EmailLift verify an inbox?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "No. It checks address syntax only. It does not contact mail servers or verify deliverability."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Which files can I import?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Plain text, CSV and Markdown files are supported, up to 5 MiB of combined input."
+                }
+              }
+            ]
+          }
+        ]
       }
     </script>
   </head>
@@ -59,20 +143,9 @@
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="site-header">
       <a class="brand" href="/" aria-label="EmailLift home">
-        <span class="brand-mark" aria-hidden="true">
-          <svg
-            viewBox="0 0 32 32"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.1"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <rect x="3.5" y="7.5" width="25" height="18" rx="4" />
-            <path d="m4.5 10 11.5 8.5L27.5 10" />
-            <path d="M21 4.5h6v6M27 4.5l-7 7" />
-          </svg>
-        </span>
+        <span class="brand-mark" aria-hidden="true"
+          ><img src="/logo.svg" width="32" height="32" alt=""
+        /></span>
         <span>EmailLift</span>
       </a>
       <nav class="header-nav" aria-label="Main navigation">
@@ -133,7 +206,6 @@
               id="extract-button"
               type="button"
             >
-              <span id="extract-icon" aria-hidden="true"></span>
               Extract emails
             </button>
           </div>

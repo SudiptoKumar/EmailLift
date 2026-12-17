@@ -1,130 +1,144 @@
+<div align="center">
+
+<img src=".github/assets/logo.png" alt="EmailLift logo" width="128" height="128" />
+
 # EmailLift
 
-EmailLift is a browser-only email extraction and list-cleaning tool. It is built with Vite and strict TypeScript, uses custom CSS variables and components, and has no runtime dependencies, API routes, or database.
+**Extract clean email lists from any text — free, private, and entirely in your browser.**
 
-## Product behaviour
+Paste messy text or drop in a file. EmailLift finds every email address, removes duplicates,
+filters and formats the list, and gives you a clean result to copy or download.
+Nothing you paste is uploaded. There is no account, no tracking, and no server processing.
 
-- Paste text or import TXT, CSV, and Markdown files.
-- Append imported file contents to the existing input.
-- Extract syntactically recognizable email addresses.
-- Deduplicate case-insensitively and keep the first-seen spelling.
-- Preserve plus tags as distinct addresses.
-- Preserve input order unless A–Z or Z–A sorting is selected.
-- Optionally group addresses by domain; domain groups retain first-seen order.
-- Keep obfuscated-address recognition off unless the user enables it.
-- Filter by contained text, domain text, and excluded text.
-- Format with comma, pipe, colon, newline, semicolon, tab, or a custom separator.
-- Apply optional lowercase output and blank-line batches.
-- Copy, select, and download TXT or CSV output.
-- Review extraction statistics and a first-seen domain summary.
-- Hide statistics until the first extraction and show limit controls only when a limit is exceeded.
+[![Live site](https://img.shields.io/badge/Live-emaillift.vercel.app-0066cc?style=for-the-badge)](https://emaillift.vercel.app)
+[![Free](https://img.shields.io/badge/Price-Free-16a34a?style=for-the-badge)](https://emaillift.vercel.app)
+[![Privacy](https://img.shields.io/badge/Processing-100%25%20in%20browser-111827?style=for-the-badge)](#privacy)
+[![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?style=for-the-badge&logo=typescript&logoColor=white)](#tech-stack)
+[![Vite](https://img.shields.io/badge/Vite-7-646cff?style=for-the-badge&logo=vite&logoColor=white)](#tech-stack)
+[![Runtime dependencies](https://img.shields.io/badge/Runtime%20dependencies-0-111827?style=for-the-badge)](#tech-stack)
 
-## Limits
+[**Try EmailLift →**](https://emaillift.vercel.app) · [Privacy](https://emaillift.vercel.app/privacy) · [Terms](https://emaillift.vercel.app/terms)
 
-| Limit                    |                              Value |
-| ------------------------ | ---------------------------------: |
-| Combined input           |                              5 MiB |
-| Valid email occurrences  |                            100,000 |
-| Initial output rendering |                      500 addresses |
-| Domain summary rendering |                         10 domains |
-| Worker threshold         | Above 200 KiB or above 5,000 lines |
-| Custom separator         |                       8 characters |
-| Group size               |                    2–500 addresses |
+</div>
 
-The source text is not replaced by extraction. Empty and no-result states preserve the input. Clearing requires confirmation. File contents are read in the browser and are not uploaded by the application.
+---
 
-## Requirements
+## Screenshots
 
-- Node.js 22.12 or newer
-- npm 10 or newer
+<div align="center">
 
-Direct development dependency versions are pinned in `package.json`. A package lockfile is not included because the npm registry could not be resolved in the packaging environment (`EAI_AGAIN registry.npmjs.org`). Do not generate a partial or hand-written lockfile. Run `npm install` in a network-enabled environment and commit the resulting `package-lock.json` before deployment.
+|                                                      Desktop                                                       |                                                      Phone                                                       |
+| :----------------------------------------------------------------------------------------------------------------: | :--------------------------------------------------------------------------------------------------------------: |
+| <img src=".github/assets/screenshot-desktop.png" alt="EmailLift on desktop after extracting emails" width="640" /> | <img src=".github/assets/screenshot-phone.png" alt="EmailLift on a phone after extracting emails" width="220" /> |
 
-## Local development
+</div>
+
+## Why EmailLift?
+
+Most email extractors upload your text to a server, hide the good features behind a paywall,
+or destroy your input the moment you click Extract. EmailLift does the opposite:
+
+- **Private by design** — extraction runs locally with a Web Worker for large inputs. Your text never leaves the tab.
+- **Your input is safe** — source text is never overwritten, empty results keep your text, and clearing asks first.
+- **Correct, not just fast** — case-insensitive deduplication, plus-addressing kept distinct, input order preserved by default.
+- **Clean Apple-like interface** — one tool, first screen, no clutter, no ads, works from 320px phones to large desktops.
+
+## Features
+
+| Area             | What you get                                                                                                                |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| **Extract**      | Paste text, drag and drop, or import `.txt`, `.csv`, and `.md` files (multiple files append)                                |
+| **Deduplicate**  | Case-insensitive, first-seen spelling kept, `name+tag@` treated as its own address                                          |
+| **Filter**       | Contains, domain, and exclude filters; optional obfuscated-address recognition (`name [at] site [dot] com`), off by default |
+| **Format**       | Comma, pipe, colon, semicolon, tab, new line, or a custom separator; group-by-N blank lines                                 |
+| **Sort & group** | Input order, A–Z, Z–A, group by domain, optional lowercase output                                                           |
+| **Export**       | Copy with feedback, select all, download `.txt` or `.csv`                                                                   |
+| **Insights**     | Found / unique / duplicates / invalid / domain counts, plus a domain summary                                                |
+| **Scale**        | Up to 5 MiB input and 100,000 addresses; large jobs run in a Web Worker so the page stays responsive                        |
+
+## How it works
+
+1. **Paste or import** — drop in any text that contains email addresses.
+2. **Extract** — EmailLift finds, validates, and deduplicates the addresses locally.
+3. **Copy or download** — format the list your way and export it as TXT or CSV.
+
+## Privacy
+
+- All processing happens in your browser. Pasted and imported content is not uploaded.
+- No account, no database, no analytics, no third-party requests at runtime.
+- Strict Content Security Policy and security headers on every page.
+- Read the full [Privacy](https://emaillift.vercel.app/privacy) and [Terms](https://emaillift.vercel.app/terms) pages.
+
+EmailLift checks address syntax only. It does not verify that a mailbox exists,
+and it should only be used with lists you have a legitimate reason to process.
+
+## Tech stack
+
+- **Vite 7 + strict TypeScript** — no framework, zero runtime dependencies
+- **Custom CSS design tokens** — Apple-like light interface, Lucide-style icons, Inter (self-hosted)
+- **Web Worker** — extraction above 200 KiB or 5,000 lines runs off the main thread
+- **Vercel** — static hosting with strict CSP, HSTS, and immutable caching for hashed assets
+- **Quality gates** — ESLint, Stylelint, Prettier, TypeScript, unit tests, and a token/security audit in one `verify` command
+
+## Getting started
+
+Requirements: Node.js 22.12+ and npm 10+.
 
 ```bash
+git clone https://github.com/SudiptoKumar/EmailLift.git
+cd EmailLift
 npm install
 npm run dev
 ```
 
-Vite prints the local development URL. The application does not require environment variables or service credentials.
+Vite prints the local development URL. No environment variables or credentials are needed.
 
-## Checks
+## Scripts
 
-```bash
-npm run verify
-```
+| Command             | Purpose                                                 |
+| ------------------- | ------------------------------------------------------- |
+| `npm run dev`       | Start the local development server                      |
+| `npm run build`     | Production build into `dist/`                           |
+| `npm run verify`    | Full gate: format, lint, typecheck, tests, audit, build |
+| `npm test`          | Unit tests (extractor, limits, worker)                  |
+| `npm run typecheck` | TypeScript strict check                                 |
 
-The individual checks are also available:
+## Limits
 
-```bash
-npm run lint
-npm run lint:css
-npm run format:check
-npm run typecheck
-npm test
-npm run audit:tokens
-npm run build
-npm run preview
-```
+| Limit                    | Value                              |
+| ------------------------ | ---------------------------------- |
+| Combined input           | 5 MiB                              |
+| Valid email occurrences  | 100,000                            |
+| Initial output rendering | 500 addresses (Show all available) |
+| Domain summary rendering | 10 domains (expandable)            |
+| Custom separator         | 8 characters                       |
+| Group size               | 2–500 addresses                    |
 
-`npm run build:offline` is provided for restricted environments. It uses the TypeScript compiler available on `PATH`, emits static ES modules, copies the authored CSS and public assets, and writes `dist/`. It is a validation fallback, not a replacement for the Vite production build used by Vercel.
-
-## Architecture
+## Project structure
 
 ```text
-src/
-  extractor.ts   Parsing, validation, deduplication, filters, and formatting
-  limits.ts      Pure result/domain limit visibility and labels
-  worker.ts      Background extraction message handler
-  main.ts        Accessible interface and browser interactions
-  icons.ts       Small Lucide icon paths used by the interface
-  sample.ts      Sample input
-  tokens.css     Palette, spacing, type, radius, and control tokens
-  styles.css     Responsive component and page styling
-
-privacy/         Privacy draft page
-terms/           Terms draft page
-public/          Inter WOFF2 files, icons, metadata, and social artwork
-tests/           Extraction, Worker, and limit-visibility unit tests
-scripts/         Static token audit and offline build helper
-evidence/        V2 browser screenshots and recorded check output
+EmailLift/
+├── index.html            # Tool page
+├── privacy/  terms/      # Legal pages
+├── public/               # Icons, manifest, robots.txt, sitemap.xml, fonts
+├── src/
+│   ├── extractor.ts      # Extraction, dedupe, filtering, formatting
+│   ├── main.ts           # Interface and interactions
+│   ├── worker.ts         # Web Worker for large inputs
+│   ├── tokens.css        # Design tokens
+│   └── styles.css        # Component styles
+├── tests/                # Unit tests
+└── vercel.json           # Headers, CSP, caching, routing
 ```
 
-## Extraction rules
+## Author
 
-EmailLift uses a practical syntax recognizer. It does not check mailbox existence, deliverability, domain ownership, or consent. It is not a complete implementation of every possible email-address standard extension. Internationalized local-parts are outside the current release scope; ASCII addresses and ASCII-compatible internationalized domains are supported.
+Built by **Sudipto Kumar (Karn)** — [GitHub](https://github.com/SudiptoKumar) · [X](https://x.com/SudiptoKarn) · [Portfolio](https://sudiptokumar.vercel.app)
 
-Case-insensitive deduplication is an intentional product rule. Some mail systems can treat local-part case differently; EmailLift deliberately merges those variants and retains the first spelling encountered.
+If EmailLift saves you time, a star on this repository helps other people find it. ⭐
 
-Obfuscated forms such as bracketed or parenthesized `at` and `dot` markers are ignored by default. The optional recognition switch uses narrow patterns and can still require user review.
+<div align="center">
 
-CSV exports quote cells and prefix spreadsheet-formula-like leading characters with an apostrophe. TXT exports preserve the selected formatted addresses without that CSV-specific transformation.
+**[emaillift.vercel.app](https://emaillift.vercel.app)** — extract, clean, export. Privately.
 
-## Privacy model
-
-- No application API route.
-- No database.
-- No cookies or browser storage.
-- No analytics or advertising code.
-- No third-party scripts or remote font requests.
-- No application network request containing pasted text or imported file contents.
-
-The hosting provider may process ordinary site-request and security metadata under its own terms. The Privacy page is a draft for legal review, not a certification of compliance in any jurisdiction.
-
-## Deployment to Vercel
-
-1. Push the repository to `SudiptoKumar/EmailLift` after the independent code and interface review.
-2. Import that repository into Vercel.
-3. Use the Vite framework preset, build command `npm run build`, and output directory `dist`.
-4. No environment variables are required.
-5. Confirm the assigned project domain and attach `emaillift.vercel.app` if available.
-6. Verify the live response headers, canonical URLs, routes, and real 404 response before production approval.
-
-`vercel.json` defines security headers and the `/privacy` and `/terms` static rewrites. Immutable caching is restricted to hashed files beneath `/assets/`; unhashed root assets such as the favicon and logo are not assigned a one-year immutable cache. HSTS uses `max-age=31536000` as specified in the brief. No deployment is performed by this code package.
-
-## Licences
-
-- Inter font files: SIL Open Font License 1.1. Notices are in `LICENSES/`.
-- Lucide icon paths: ISC licence. Notice is in `LICENSES/`.
-- EmailLift application source: project owner to select the final distribution licence before public release.
+</div>

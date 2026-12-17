@@ -1,49 +1,34 @@
-# EmailLift v4 — Provider quick filters
+# EmailLift v6 — Bordered provider strip (SVG revision)
 
 Date: 2026-12-18.
 
-## Base and scope
+## Scope
 
-- Base archive: revised White At v3, 616,364 bytes, SHA-256 `59b94ad0467bc3cf9c5c69a9a96671659953767d3d2826247fbe4e376fc83065`.
-- The owner identifies GitHub main `fe61fbb` as the current premium documentation revision. This candidate uses the verified archive, not a checkout of that commit. Apply changes without deleting or overwriting the existing README or .github directory.
-- README.md and .github are deliberately not included. No deployment or push is performed.
-- All files under public/ are byte-identical to the base archive. White At icon SHA-256 remains `9806572df4d05a0a4ab6e11854d3f19a21d0e70c195c2228b2a5b7f55277092a`.
-- Direct dependency pins, package version 1.0.1, extraction limits, pages and SEO/security settings are retained. A genuine npm-generated lockfile is included.
-
-## Implementation decisions
-
-Placement: a single horizontal-scroll row directly above the Output textarea. The left textarea is aligned on desktop; the natural Input, Extract, Output sequence is retained on mobile. Eight original color-coded initials on circular buttons; no visible text labels. Each chip has title, accessible name and pressed state. The clear icon is pinned to the end of the row only while a provider is selected.
-
-Provider selection combines by OR. No selection includes every domain. Existing Contains, Domain and Exclude filters combine using AND. Selection and filtering retain first-seen input order unless an existing explicit sort or grouping option is selected.
-
-Domain classification is case-insensitive and exact: Gmail includes gmail.com and googlemail.com; Yahoo includes yahoo.com and country-style regional endings such as yahoo.fr, yahoo.co.uk and yahoo.com.au; Outlook includes outlook.com; Hotmail includes hotmail.com; iCloud includes icloud.com, me.com and mac.com; Proton includes proton.me and protonmail.com; AOL includes aol.com; Live includes live.com and msn.com. Yahoo is intentionally narrower than an unrestricted prefix: two-letter suffixes or co/com followed by a two-letter suffix. This rejects arbitrary appended domains and does not assert verification of actual ownership of every regional domain.
-
-Stats are filter-scoped: Found counts matching valid occurrences, Unique counts matching distinct first-seen addresses, Duplicates is their difference, Invalid counts rejected candidates matching active search/provider predicates, and Domains counts matching unique-address domains. The domain summary uses first-seen domain order. Occurrence counts and rejected candidates are kept in page/worker memory only. All underlying extraction data remains available when clearing filters, without re-extraction. Invalid format values disable output/export rather than exporting stale filtered results. Clipboard fallback copies the complete formatted filtered result, not just the first 500 displayed results.
-
-All requested singular forms are implemented using countLabel. No new explanatory visible copy, external images, runtime dependencies or API endpoints.
+- Base: verified first v6 ZIP, 834,150 bytes, SHA-256 `edbbbcd4d0bb56ac52f73856a37a346749608b261caba32f78d160f8c044faab`.
+- Owner-approved bordered pill layout unchanged from v6: all eight original circular provider chips, light-gray track, hairline border, six CSS pixels of padding, hidden scrollbar, horizontal scrolling, top-right selected check and blue ring. Clear remains beside the count, outside the track, visible only with selected providers. Filtering, extraction, source preservation, export and other behavior remain unchanged.
+- This revision replaces only the Hotmail PNG with the supplied hotmail.svg file, exactly as attached. File length 4,885 bytes; SHA-256 `d9292ae70db9e2b06087f71c40e945e7eecd616a32d839cf5a89d40fa07a96c7`. No redrawing, modification or remote link. All eight providers are self-hosted SVGs; the other seven SVG files are byte-identical to the base. The supplied file has VTracer generator metadata and intrinsic dimensions of 480 by 480; its geometry is retained.
+- Removed the previous PNG and its Icons8 footer credit at the owner's explicit request; restored the original footer markup and removed the credit-only CSS. The supplied file's independent upstream provenance, licensing and attribution requirements are not authenticated by the format conversion. Permission for publishing without attribution is not verified. Logos serve solely to identify providers; no affiliation or endorsement is claimed.
+- Premium README.md and .github are excluded. Preserve existing documents and workflows when applying the archive. This is an archive-based candidate, not a fresh GitHub checkout. No push or deployment performed.
 
 ## Verification
 
-Build toolchain: Node v24.24.0, npm 11.21.3, Chromium 158.0.8127.0. Direct dependency versions match package.json; lockfile version 3.
+Evidence includes the command logs, source delta, archive inventory, browser screenshots, request measurement and bundle sizes.
 
-- npm install --no-audit --no-fund --fetch-retries=0 --fetch-timeout=12000: exit 0, 215 packages installed; warning about deprecated ESLint pin and npm install-script policy for esbuild. Vite subsequently built successfully. No dependencies were changed.
-- stylelint src glob with --fix: exit 0. Previously authorized descending-specificity reorder was applied to the existing primary button rule.
-- prettier --write .: exit 0. Formatting applied locally, no Muse Option B follow-up needed.
-- npm run verify: exit 0. ESLint, Stylelint, Prettier, strict TypeScript, 39 unit tests, static token/security/SEO audit, and Vite production build passed.
-- Chromium production-preview test: 43 recorded assertions passed, plus Playwright expectations for counts, pressed state, filters, and status text. Real background Worker, filtered clipboard and TXT/CSV download, keyboard toggle, horizontal swipe and vertical page scroll verified. No horizontal overflow at the six widths 320, 360, 768, 1280, 1536 and 2560 CSS pixels. All provider touch targets at least 44 by 44 CSS pixels.
-- Selected-state screenshots at 360 and 1280 included under evidence/screenshots. The previews use synthetic test addresses.
-- Initial resource timing: 6 entries including navigation, 147,667 transferred bytes in a fresh local browser context.
-- Initial JavaScript 6,427 gzip bytes, CSS 4,166 gzip bytes, lazy Worker 1,123 gzip bytes (gzip compress level 9; Vite's report differs slightly). The actual built assets are in dist.
-- New glyph contrast on white and selected soft blue measured at or above 4.5:1. Individual values are in evidence/provider-contrast.txt.
-- All public assets match the revised v3 archive exactly, including the master logo, favicon, sitemap, and social artwork.
+- Node v24.24.0, npm 11.21.3, Vite 7.0.0, Chromium 158.0.8127.0. Application version, dependency pins and lockfile remain byte-identical.
+- npm ci --offline --no-audit --no-fund: exit 0, 215 packages installed. Existing npm warnings for the deprecated ESLint pin and esbuild install-script policy did not prevent a successful production build.
+- Stylelint with --fix and Prettier with --write: exit 0. No delegation or test bypass.
+- npm run verify: exit 0; ESLint, Stylelint, Prettier, strict TypeScript, 43 unit tests, token/SEO/security audit and Vite production build all passed. Logo test now checks the exact supplied SVG digest and absence of the obsolete PNG and credit.
+- 70 Chromium browser assertions passed and additional Playwright expectations passed. All eight images decoded from local paths; Hotmail is the supplied SVG and no external requests are made; old credit absent. Filter OR/AND, source preservation, scoped stats, clipboard, exports, Worker, keyboard and touch scroll passed. Exact target sizes, track rounding/color/padding, top-right check, clear button, no visible scrollbar, no page overflow at six tested widths, no page errors or CSP violations with configured headers.
+- Fresh screenshots at 360 and 1280 CSS pixels show two selected providers. Pixel comparison with original v6 in the main tool area shows differences confined to the Hotmail image bounding box at both widths. Footer returns to the original no-credit design. Screenshot inputs are synthetic.
+- Initial network: 14 timing entries including navigation, 216,928 transferred bytes served without compression in the local test. Gzip (level nine): main JavaScript 6,427 bytes, Worker 1,123 bytes, total 7,550 bytes; CSS 4,248 bytes. Measured budgets pass.
+- Source delta: changed only homepage markup, credit-only CSS, logo test and documentation; replaced PNG with the supplied SVG. Existing TypeScript, tokens, the other seven provider images, original branding/SEO assets, dependencies and security policy byte-identical. Dist and evidence regenerated.
 
-Command logs, browser script, initial resource measurement, and asset-size report are under evidence/. The browser harness uses a separately installed test-only Chromium binary, not a project dependency. The Vite preview was bound to loopback because the default wildcard host encountered an environment interface-enumeration error. That did not affect the built assets.
+## NOT VERIFIED
 
-## Not verified
+- Independent upstream Hotmail license, source and attribution requirements; do not infer clearance from conversion to SVG. Other trademark permissions and latest logo versions are not independently authenticated.
+- Actual Firefox, Safari, physical iOS and Android scrollbar behavior; standard and WebKit suppression tested in Chromium but not universally device-tested.
+- Lighthouse mobile targets, full independent WCAG 2.2 AA and Muse's product audit.
+- Current GitHub main equivalence, live Vercel headers/deployment, CDN caching and Google indexing.
+- Actual mailbox ownership and deliverability.
 
-- Current live GitHub main contents and exact transitive lockfile equivalence to main. Preserve the premium documentation and workflow files; review the generated lockfile before merging.
-- Full manual independent WCAG 2.2 AA audit, real-device Safari/iOS and Android testing, and complete every-control re-audit by Muse.
-- Lighthouse 95/100/100/100; local resource timing and measured gzip budgets are not Lighthouse scores.
-- Actual mailbox ownership or deliverability; regional Yahoo classification is syntax-based.
-- Live Vercel headers, routes, CDN cache, Google indexing or search favicon display, and legal review.
-- Production approval remains with Muse and Karn.
+Ready for Muse's independent audit; no production approval asserted.

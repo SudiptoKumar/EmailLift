@@ -33,27 +33,13 @@
 
   --color-warning: #855d00;
 
-  --color-provider-gmail: #b42318;
-
-  --color-provider-yahoo: #639;
-
-  --color-provider-outlook: #0059b3;
-
-  --color-provider-hotmail: #9b4600;
-
-  --color-provider-icloud: #06c;
-
-  --color-provider-proton: #5843a1;
-
-  --color-provider-aol: #1d1d1f;
-
-  --color-provider-live: #176b36;
-
   --color-focus: #06c;
 
   --color-overlay: rgb(29 29 31 / 42%);
 
   --shadow-card: 0 0.25rem 1.25rem rgb(29 29 31 / 4.5%), 0 0.0625rem 0.25rem rgb(29 29 31 / 3.5%);
+
+  --shadow-provider-chip: 0 0.0625rem 0.125rem rgb(29 29 31 / 8%);
 
   --shadow-dialog: 0 1.5rem 4rem rgb(0 0 0 / 18%);
 
@@ -114,6 +100,18 @@
   --focus-width: 2px;
 
   --control-min: 2.75rem;
+
+  --provider-logo-size: 1.5rem;
+
+  --provider-wordmark-width: 2.125rem;
+
+  --provider-check-size: 1rem;
+
+  --provider-track-padding: 0.375rem;
+
+  --provider-track-height: calc(
+    var(--control-min) + 2 * var(--provider-track-padding) + 2 * var(--border-width)
+  );
 
   --container-width: 75rem;
 

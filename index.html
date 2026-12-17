@@ -213,7 +213,30 @@
           <section class="panel output-panel" id="output-panel" aria-labelledby="output-title">
             <div class="panel-heading">
               <h2 class="panel-title" id="output-title">Output</h2>
-              <span class="stat-label" id="unique-badge" aria-live="polite">0 unique</span>
+              <div class="output-heading-meta">
+                <span class="stat-label" id="unique-badge" aria-live="polite">0 unique</span>
+                <button
+                  class="provider-clear"
+                  id="clear-providers"
+                  type="button"
+                  title="Clear provider filters"
+                  aria-label="Clear provider filters"
+                  hidden
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="20"
+                    height="20"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    aria-hidden="true"
+                  >
+                    <path d="m6 6 12 12M18 6 6 18" />
+                  </svg>
+                </button>
+              </div>
             </div>
             <div class="provider-bar" role="group" aria-label="Filter by email provider">
               <div class="provider-scroll">
@@ -225,7 +248,16 @@
                   title="Gmail"
                   aria-pressed="false"
                 >
-                  <span aria-hidden="true">G</span>
+                  <img class="provider-logo" src="/providers/gmail.svg" alt="" aria-hidden="true" />
+                  <svg class="provider-check" viewBox="0 0 16 16" aria-hidden="true" fill="none">
+                    <path
+                      d="m3.5 8 3 3 6-6"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                  </svg>
                 </button>
                 <button
                   class="provider-chip"
@@ -235,7 +267,16 @@
                   title="Yahoo"
                   aria-pressed="false"
                 >
-                  <span aria-hidden="true">Y</span>
+                  <img class="provider-logo" src="/providers/yahoo.svg" alt="" aria-hidden="true" />
+                  <svg class="provider-check" viewBox="0 0 16 16" aria-hidden="true" fill="none">
+                    <path
+                      d="m3.5 8 3 3 6-6"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                  </svg>
                 </button>
                 <button
                   class="provider-chip"
@@ -245,7 +286,21 @@
                   title="Outlook"
                   aria-pressed="false"
                 >
-                  <span aria-hidden="true">O</span>
+                  <img
+                    class="provider-logo"
+                    src="/providers/outlook.svg"
+                    alt=""
+                    aria-hidden="true"
+                  />
+                  <svg class="provider-check" viewBox="0 0 16 16" aria-hidden="true" fill="none">
+                    <path
+                      d="m3.5 8 3 3 6-6"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                  </svg>
                 </button>
                 <button
                   class="provider-chip"
@@ -255,7 +310,21 @@
                   title="Hotmail"
                   aria-pressed="false"
                 >
-                  <span aria-hidden="true">H</span>
+                  <img
+                    class="provider-logo"
+                    src="/providers/hotmail.svg"
+                    alt=""
+                    aria-hidden="true"
+                  />
+                  <svg class="provider-check" viewBox="0 0 16 16" aria-hidden="true" fill="none">
+                    <path
+                      d="m3.5 8 3 3 6-6"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                  </svg>
                 </button>
                 <button
                   class="provider-chip"
@@ -265,7 +334,21 @@
                   title="iCloud"
                   aria-pressed="false"
                 >
-                  <span aria-hidden="true">i</span>
+                  <img
+                    class="provider-logo"
+                    src="/providers/icloud.svg"
+                    alt=""
+                    aria-hidden="true"
+                  />
+                  <svg class="provider-check" viewBox="0 0 16 16" aria-hidden="true" fill="none">
+                    <path
+                      d="m3.5 8 3 3 6-6"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                  </svg>
                 </button>
                 <button
                   class="provider-chip"
@@ -275,7 +358,21 @@
                   title="Proton"
                   aria-pressed="false"
                 >
-                  <span aria-hidden="true">P</span>
+                  <img
+                    class="provider-logo"
+                    src="/providers/proton.svg"
+                    alt=""
+                    aria-hidden="true"
+                  />
+                  <svg class="provider-check" viewBox="0 0 16 16" aria-hidden="true" fill="none">
+                    <path
+                      d="m3.5 8 3 3 6-6"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                  </svg>
                 </button>
                 <button
                   class="provider-chip"
@@ -285,7 +382,16 @@
                   title="AOL"
                   aria-pressed="false"
                 >
-                  <span aria-hidden="true">A</span>
+                  <img class="provider-logo" src="/providers/aol.svg" alt="" aria-hidden="true" />
+                  <svg class="provider-check" viewBox="0 0 16 16" aria-hidden="true" fill="none">
+                    <path
+                      d="m3.5 8 3 3 6-6"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                  </svg>
                 </button>
                 <button
                   class="provider-chip"
@@ -295,30 +401,18 @@
                   title="Live"
                   aria-pressed="false"
                 >
-                  <span aria-hidden="true">L</span>
+                  <img class="provider-logo" src="/providers/live.svg" alt="" aria-hidden="true" />
+                  <svg class="provider-check" viewBox="0 0 16 16" aria-hidden="true" fill="none">
+                    <path
+                      d="m3.5 8 3 3 6-6"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                  </svg>
                 </button>
               </div>
-              <button
-                class="provider-clear"
-                id="clear-providers"
-                type="button"
-                title="Clear provider filters"
-                aria-label="Clear provider filters"
-                hidden
-              >
-                <svg
-                  viewBox="0 0 24 24"
-                  width="20"
-                  height="20"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  aria-hidden="true"
-                >
-                  <path d="m6 6 12 12M18 6 6 18" />
-                </svg>
-              </button>
             </div>
             <div class="textarea-wrap">
               <label class="sr-only" for="output-text">Extracted email addresses</label>

@@ -1003,17 +1003,36 @@ dialog::backdrop {
 .provider-bar {
   display: flex;
   align-items: center;
-  gap: var(--space-1);
   min-width: 0;
+  overflow: hidden;
+  border: var(--border-width) solid var(--color-border-soft);
+  border-radius: var(--radius-pill);
+  background: var(--color-canvas);
 }
 
 .provider-scroll {
   display: flex;
   flex: 1 1 0;
   min-width: 0;
-  gap: var(--space-1);
-  overflow-x: auto;
+  gap: var(--space-2);
+  padding: var(--provider-track-padding);
+  overflow: auto hidden;
   scrollbar-width: none;
+}
+
+.provider-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.output-panel .panel-heading {
+  min-height: var(--control-min);
+  align-items: center;
+}
+
+.output-heading-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
 }
 
 .provider-chip,
@@ -1032,46 +1051,50 @@ dialog::backdrop {
   font-weight: 600;
 }
 
-.provider-chip span {
-  color: var(--provider-color, var(--color-accent));
+.provider-chip {
+  position: relative;
+  border-color: var(--color-border-soft);
+  box-shadow: var(--shadow-provider-chip);
 }
 
-.provider-chip[data-provider='gmail'] {
-  --provider-color: var(--color-provider-gmail);
+.provider-logo {
+  display: block;
+  width: var(--provider-logo-size);
+  height: var(--provider-logo-size);
+  object-fit: contain;
+  pointer-events: none;
 }
 
-.provider-chip[data-provider='yahoo'] {
-  --provider-color: var(--color-provider-yahoo);
+.provider-chip[data-provider='yahoo'] .provider-logo,
+.provider-chip[data-provider='aol'] .provider-logo {
+  width: var(--provider-wordmark-width);
 }
 
-.provider-chip[data-provider='outlook'] {
-  --provider-color: var(--color-provider-outlook);
-}
-
-.provider-chip[data-provider='hotmail'] {
-  --provider-color: var(--color-provider-hotmail);
-}
-
-.provider-chip[data-provider='icloud'] {
-  --provider-color: var(--color-provider-icloud);
-}
-
-.provider-chip[data-provider='proton'] {
-  --provider-color: var(--color-provider-proton);
-}
-
-.provider-chip[data-provider='aol'] {
-  --provider-color: var(--color-provider-aol);
-}
-
-.provider-chip[data-provider='live'] {
-  --provider-color: var(--color-provider-live);
+.provider-check {
+  display: none;
+  position: absolute;
+  inset-inline-end: 0;
+  inset-block-start: 0;
+  width: var(--provider-check-size);
+  height: var(--provider-check-size);
+  box-sizing: border-box;
+  border: var(--focus-width) solid var(--color-surface);
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  color: var(--color-surface);
+  pointer-events: none;
 }
 
 .provider-chip[aria-pressed='true'] {
   border-color: var(--color-accent);
   background: var(--color-accent-soft);
-  box-shadow: inset 0 0 0 var(--hairline) var(--color-accent);
+  box-shadow:
+    inset 0 0 0 var(--hairline) var(--color-accent),
+    var(--shadow-provider-chip);
+}
+
+.provider-chip[aria-pressed='true'] .provider-check {
+  display: block;
 }
 
 .provider-chip:focus-visible,
@@ -1084,11 +1107,7 @@ dialog::backdrop {
 }
 
 @media (width > 820px) {
-  .output-panel .panel-heading {
-    min-height: var(--control-min);
-  }
-
   .input-panel .textarea-wrap {
-    margin-block-start: calc(var(--control-min) + var(--space-3));
+    margin-block-start: calc(var(--provider-track-height) + var(--space-3));
   }
 }

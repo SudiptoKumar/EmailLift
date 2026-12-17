@@ -999,3 +999,96 @@ dialog::backdrop {
     animation: none;
   }
 }
+
+.provider-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.provider-scroll {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  gap: var(--space-1);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.provider-chip,
+.provider-clear {
+  display: grid;
+  flex: 0 0 var(--control-min);
+  width: var(--control-min);
+  height: var(--control-min);
+  padding: 0;
+  place-items: center;
+  border: var(--border-width) solid var(--color-control-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: var(--font-18);
+  font-weight: 600;
+}
+
+.provider-chip span {
+  color: var(--provider-color, var(--color-accent));
+}
+
+.provider-chip[data-provider='gmail'] {
+  --provider-color: var(--color-provider-gmail);
+}
+
+.provider-chip[data-provider='yahoo'] {
+  --provider-color: var(--color-provider-yahoo);
+}
+
+.provider-chip[data-provider='outlook'] {
+  --provider-color: var(--color-provider-outlook);
+}
+
+.provider-chip[data-provider='hotmail'] {
+  --provider-color: var(--color-provider-hotmail);
+}
+
+.provider-chip[data-provider='icloud'] {
+  --provider-color: var(--color-provider-icloud);
+}
+
+.provider-chip[data-provider='proton'] {
+  --provider-color: var(--color-provider-proton);
+}
+
+.provider-chip[data-provider='aol'] {
+  --provider-color: var(--color-provider-aol);
+}
+
+.provider-chip[data-provider='live'] {
+  --provider-color: var(--color-provider-live);
+}
+
+.provider-chip[aria-pressed='true'] {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+  box-shadow: inset 0 0 0 var(--hairline) var(--color-accent);
+}
+
+.provider-chip:focus-visible,
+.provider-clear:focus-visible {
+  outline-offset: calc(-1 * var(--focus-width));
+}
+
+.provider-clear[hidden] {
+  display: none;
+}
+
+@media (width > 820px) {
+  .output-panel .panel-heading {
+    min-height: var(--control-min);
+  }
+
+  .input-panel .textarea-wrap {
+    margin-block-start: calc(var(--control-min) + var(--space-3));
+  }
+}

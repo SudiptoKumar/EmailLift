@@ -6,6 +6,7 @@ import {
   MAX_INPUT_BYTES,
   OUTPUT_RENDER_LIMIT,
   shouldUseWorker,
+  summarizeFiltered,
   type ExtractionResult,
   type FilterOptions,
   type FormatOptions,
@@ -14,6 +15,7 @@ import {
 import { SAMPLE_TEXT } from './sample.ts';
 import { getLimitPresentation } from './limits.ts';
 import { icon } from './icons.ts';
+import { countLabel, isProviderId, type ProviderId } from './providers.ts';
 
 interface WorkerRequest {
   id: number;
@@ -75,11 +77,26 @@ const containsFilter = byId<HTMLInputElement>('contains-filter');
 const domainFilter = byId<HTMLInputElement>('domain-filter');
 const excludeFilter = byId<HTMLInputElement>('exclude-filter');
 const obfuscatedToggle = byId<HTMLInputElement>('obfuscated-toggle');
+const providerButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-provider]'));
+const clearProvidersButton = byId<HTMLButtonElement>('clear-providers');
+const selectedProviders = new Set<ProviderId>();
+
+function syncProviderButtons(): void {
+  for (const button of providerButtons) {
+    const provider = button.dataset.provider;
+    button.setAttribute(
+      'aria-pressed',
+      String(isProviderId(provider) && selectedProviders.has(provider)),
+    );
+  }
+  clearProvidersButton.hidden = selectedProviders.size === 0;
+}
 
 byId<HTMLSpanElement>('import-icon').innerHTML = icon('upload', 16);
 byId<HTMLSpanElement>('copy-icon').innerHTML = icon('copy', 16);
 
 let currentResult: ExtractionResult | null = null;
+let currentSummary: ExtractionResult | null = null;
 let currentFilteredEmails: string[] = [];
 let currentFormattedOutput = '';
 let showAllOutput = false;
@@ -148,6 +165,7 @@ function getFilterOptions(): FilterOptions {
     exclude: excludeFilter.value,
     sort,
     groupByDomain: groupDomainToggle.checked,
+    providers: [...selectedProviders],
   };
 }
 
@@ -223,9 +241,24 @@ function renderOutput(): void {
     return;
   }
 
-  const filtered = filterEmails(currentResult.emails, getFilterOptions());
+  const filterOptions = getFilterOptions();
+  const filtered = filterEmails(currentResult.emails, filterOptions);
   const formatOptions = getFormatOptions();
-  if (!formatOptions) return;
+  currentSummary = summarizeFiltered(currentResult, filtered, filterOptions);
+  updateStats(currentSummary);
+  renderDomains(currentSummary);
+  if (!formatOptions) {
+    currentFilteredEmails = [];
+    currentFormattedOutput = '';
+    outputText.value = '';
+    byId<HTMLSpanElement>('output-count').textContent = countLabel(filtered.length, 'email');
+    renderLimitRow.hidden = true;
+    copyButton.disabled = true;
+    selectAllButton.disabled = true;
+    downloadTxtButton.disabled = true;
+    downloadCsvButton.disabled = true;
+    return;
+  }
 
   currentFilteredEmails = filtered;
   currentFormattedOutput = formatEmails(filtered, formatOptions);
@@ -239,9 +272,7 @@ function renderOutput(): void {
   const visibleEmails = isLimited ? filtered.slice(0, OUTPUT_RENDER_LIMIT) : filtered;
   outputText.value = formatEmails(visibleEmails, formatOptions);
 
-  byId<HTMLSpanElement>('output-count').textContent = `${filtered.length.toLocaleString(
-    'en-US',
-  )} emails`;
+  byId<HTMLSpanElement>('output-count').textContent = countLabel(filtered.length, 'email');
   renderLimitRow.hidden = !limitPresentation.visible;
   renderLimitLabel.textContent = limitPresentation.label;
   showAllButton.textContent = showAllOutput ? 'Show first 500' : 'Show all';
@@ -264,19 +295,20 @@ function renderOutput(): void {
     !customSeparatorInput.getAttribute('aria-invalid') &&
     !groupSizeInput.getAttribute('aria-invalid')
   ) {
-    setStatus(`${filtered.length.toLocaleString('en-US')} addresses ready.`, 'normal');
+    setStatus(`${countLabel(filtered.length, 'address', 'addresses')} ready.`, 'normal');
   }
 }
 
 function resetExtractionState(): void {
   currentResult = null;
+  currentSummary = null;
   currentFilteredEmails = [];
   currentFormattedOutput = '';
   showAllOutput = false;
   showAllDomains = false;
   updateStats(null);
   renderOutput();
-  renderDomains({ emails: [], found: 0, unique: 0, duplicates: 0, invalid: 0, domains: [] });
+  renderDomains(extractEmails(''));
   byId<HTMLSpanElement>('output-state').textContent = 'Ready';
 }
 
@@ -298,14 +330,13 @@ function finishExtraction(result: ExtractionResult): void {
   currentResult = result;
   showAllOutput = false;
   showAllDomains = false;
-  updateStats(result);
-  renderDomains(result);
   renderOutput();
   byId<HTMLSpanElement>('output-state').textContent = 'Complete';
-  if (result.unique === 0) {
-    setStatus('No email addresses found. Your input is still here.', 'warning');
-  } else {
-    setStatus(`${result.unique.toLocaleString('en-US')} unique addresses extracted.`, 'success');
+  if (currentSummary && currentSummary.unique > 0 && statusMessage.dataset.kind !== 'error') {
+    setStatus(
+      `${countLabel(currentSummary.unique, 'unique address', 'unique addresses')} extracted.`,
+      'success',
+    );
   }
 }
 
@@ -410,6 +441,8 @@ function clearAllData(): void {
   containsFilter.value = '';
   domainFilter.value = '';
   excludeFilter.value = '';
+  selectedProviders.clear();
+  syncProviderButtons();
   setStatus('Input and results cleared.', 'success');
   sourceText.focus();
 }
@@ -510,9 +543,12 @@ async function copyOutput(): Promise<void> {
     }
     setStatus('Copied to clipboard.', 'success');
   } catch {
+    const preview = outputText.value;
+    outputText.value = currentFormattedOutput;
     outputText.focus();
     outputText.select();
     const copied = document.execCommand('copy');
+    outputText.value = preview;
     outputText.setSelectionRange(0, 0);
     if (copied) setStatus('Copied to clipboard.', 'success');
     else setStatus('Copy failed. Select the output and copy it manually.', 'error');
@@ -528,7 +564,10 @@ function updateFormatControls(): void {
 function refreshVisibleOutput(): void {
   renderOutput();
   if (currentResult && currentFilteredEmails.length > 0 && statusMessage.dataset.kind !== 'error') {
-    setStatus(`${currentFilteredEmails.length.toLocaleString('en-US')} addresses ready.`, 'normal');
+    setStatus(
+      `${countLabel(currentFilteredEmails.length, 'address', 'addresses')} ready.`,
+      'normal',
+    );
   }
 }
 
@@ -595,7 +634,24 @@ showAllButton.addEventListener('click', () => {
 });
 showAllDomainsButton.addEventListener('click', () => {
   showAllDomains = !showAllDomains;
-  if (currentResult) renderDomains(currentResult);
+  if (currentSummary) renderDomains(currentSummary);
+});
+
+for (const button of providerButtons) {
+  button.addEventListener('click', () => {
+    const provider = button.dataset.provider;
+    if (!isProviderId(provider)) return;
+    if (selectedProviders.has(provider)) selectedProviders.delete(provider);
+    else selectedProviders.add(provider);
+    syncProviderButtons();
+    refreshVisibleOutput();
+  });
+}
+clearProvidersButton.addEventListener('click', () => {
+  selectedProviders.clear();
+  syncProviderButtons();
+  providerButtons[0]?.focus();
+  refreshVisibleOutput();
 });
 
 separatorSelect.addEventListener('change', updateFormatControls);
@@ -636,6 +692,7 @@ window.addEventListener('beforeunload', () => {
   activeWorker?.terminate();
 });
 
+syncProviderButtons();
 updateCharacterCount();
 updateStats(null);
 renderOutput();

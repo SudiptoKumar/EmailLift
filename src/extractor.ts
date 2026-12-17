@@ -1,3 +1,5 @@
+import { matchesProviders, type ProviderId } from './providers.ts';
+
 export const MAX_INPUT_BYTES = 5 * 1024 * 1024;
 export const MAX_EMAILS = 100_000;
 export const OUTPUT_RENDER_LIMIT = 500;
@@ -18,6 +20,8 @@ export interface ExtractionResult {
   duplicates: number;
   invalid: number;
   domains: DomainCount[];
+  occurrences: Map<string, number>;
+  invalidCandidates: string[];
 }
 
 export interface FilterOptions {
@@ -26,6 +30,7 @@ export interface FilterOptions {
   exclude: string;
   sort: 'none' | 'az' | 'za';
   groupByDomain: boolean;
+  providers?: readonly ProviderId[];
 }
 
 export type Separator = 'comma' | 'pipe' | 'colon' | 'newline' | 'semicolon' | 'tab' | 'other';
@@ -103,7 +108,8 @@ export function extractEmails(value: string, options: ExtractOptions = {}): Extr
   const source = options.recognizeObfuscated ? normalizeObfuscatedText(value) : value;
   const matches = source.matchAll(CANDIDATE_PATTERN);
   const emails: string[] = [];
-  const seen = new Set<string>();
+  const occurrences = new Map<string, number>();
+  const invalidCandidates: string[] = [];
   let found = 0;
   let invalid = 0;
 
@@ -120,6 +126,7 @@ export function extractEmails(value: string, options: ExtractOptions = {}): Extr
 
     if (!isValidEmail(candidate)) {
       invalid += 1;
+      invalidCandidates.push(candidate);
       continue;
     }
 
@@ -131,10 +138,9 @@ export function extractEmails(value: string, options: ExtractOptions = {}): Extr
     }
 
     const key = candidate.toLocaleLowerCase('en-US');
-    if (!seen.has(key)) {
-      seen.add(key);
-      emails.push(candidate);
-    }
+    const previous = occurrences.get(key) ?? 0;
+    occurrences.set(key, previous + 1);
+    if (previous === 0) emails.push(candidate);
   }
 
   const domainCounts = new Map<string, number>();
@@ -152,23 +158,31 @@ export function extractEmails(value: string, options: ExtractOptions = {}): Extr
     duplicates: found - emails.length,
     invalid,
     domains,
+    occurrences,
+    invalidCandidates,
+  };
+}
+
+function makeFilter(options: FilterOptions): (email: string) => boolean {
+  const contains = options.contains.trim().toLocaleLowerCase('en-US');
+  const domainFilter = options.domain.trim().toLocaleLowerCase('en-US');
+  const exclude = options.exclude.trim().toLocaleLowerCase('en-US');
+  const providers = options.providers ?? [];
+
+  return (email) => {
+    const normalized = email.toLocaleLowerCase('en-US');
+    const domain = normalized.slice(normalized.lastIndexOf('@') + 1);
+    return (
+      (!contains || normalized.includes(contains)) &&
+      (!domainFilter || domain.includes(domainFilter)) &&
+      (!exclude || !normalized.includes(exclude)) &&
+      matchesProviders(domain, providers)
+    );
   };
 }
 
 export function filterEmails(emails: readonly string[], options: FilterOptions): string[] {
-  const contains = options.contains.trim().toLocaleLowerCase('en-US');
-  const domainFilter = options.domain.trim().toLocaleLowerCase('en-US');
-  const exclude = options.exclude.trim().toLocaleLowerCase('en-US');
-
-  let filtered = emails.filter((email) => {
-    const normalized = email.toLocaleLowerCase('en-US');
-    const domain = (email.split('@').at(-1) ?? '').toLocaleLowerCase('en-US');
-    return (
-      (!contains || normalized.includes(contains)) &&
-      (!domainFilter || domain.includes(domainFilter)) &&
-      (!exclude || !normalized.includes(exclude))
-    );
-  });
+  let filtered = emails.filter(makeFilter(options));
 
   if (options.sort === 'az' || options.sort === 'za') {
     const direction = options.sort === 'az' ? 1 : -1;
@@ -203,6 +217,34 @@ export function filterEmails(emails: readonly string[], options: FilterOptions):
   }
 
   return filtered;
+}
+
+export function summarizeFiltered(
+  result: ExtractionResult,
+  filtered: readonly string[],
+  options: FilterOptions,
+): ExtractionResult {
+  const domainCounts = new Map<string, number>();
+  let found = 0;
+  // Summary domain order remains first-seen even when output is sorted.
+  const selected = new Set(filtered);
+  for (const email of result.emails) {
+    if (!selected.has(email)) continue;
+    const normalized = email.toLocaleLowerCase('en-US');
+    found += result.occurrences.get(normalized) ?? 0;
+    const domain = normalized.slice(normalized.lastIndexOf('@') + 1);
+    domainCounts.set(domain, (domainCounts.get(domain) ?? 0) + 1);
+  }
+  const invalid = result.invalidCandidates.filter(makeFilter(options)).length;
+  return {
+    ...result,
+    emails: [...filtered],
+    found,
+    unique: filtered.length,
+    duplicates: found - filtered.length,
+    invalid,
+    domains: Array.from(domainCounts, ([domain, count]) => ({ domain, count })),
+  };
 }
 
 export function getSeparator(separator: Separator, customSeparator: string): string {

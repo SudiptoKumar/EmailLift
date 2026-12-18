@@ -665,6 +665,7 @@ function switchMode(next: Mode): void {
   importEpoch += 1;
   saveMode();
   mode = next;
+  byId<HTMLDivElement>('mode-switch').dataset.mode = mode;
   modeExtract.setAttribute('aria-pressed', String(mode === 'extract'));
   modeCompare.setAttribute('aria-pressed', String(mode === 'compare'));
   inputPanel.hidden = mode === 'compare';

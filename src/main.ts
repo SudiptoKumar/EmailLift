@@ -81,6 +81,8 @@ const obfuscatedToggle = byId<HTMLInputElement>('obfuscated-toggle');
 const providerButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-provider]'));
 const clearProvidersButton = byId<HTMLButtonElement>('clear-providers');
 const selectedProviders = new Set<ProviderId>();
+const refineButton = byId<HTMLButtonElement>('refine-toggle');
+let refineEnabled = false;
 
 function syncProviderButtons(): void {
   for (const button of providerButtons) {
@@ -90,7 +92,8 @@ function syncProviderButtons(): void {
       String(isProviderId(provider) && selectedProviders.has(provider)),
     );
   }
-  clearProvidersButton.hidden = selectedProviders.size === 0;
+  refineButton.setAttribute('aria-pressed', String(refineEnabled));
+  clearProvidersButton.hidden = selectedProviders.size === 0 && !refineEnabled;
 }
 
 byId<HTMLSpanElement>('import-icon').innerHTML = icon('upload', 16);
@@ -188,6 +191,7 @@ function getFilterOptions(): FilterOptions {
     sort,
     groupByDomain: groupDomainToggle.checked,
     providers: [...selectedProviders],
+    refine: refineEnabled,
   };
 }
 
@@ -466,6 +470,7 @@ function clearAllData(): void {
   domainFilter.value = '';
   excludeFilter.value = '';
   selectedProviders.clear();
+  refineEnabled = false;
   syncProviderButtons();
   setStatus('Input and results cleared.', 'success');
   sourceText.focus();
@@ -674,6 +679,7 @@ function switchMode(next: Mode): void {
   showAllDomains = state?.showAllDomains ?? false;
   selectedProviders.clear();
   for (const provider of state?.filters.providers ?? []) selectedProviders.add(provider);
+  refineEnabled = state?.filters.refine ?? false;
   syncProviderButtons();
   containsFilter.value = state?.filters.contains ?? '';
   domainFilter.value = state?.filters.domain ?? '';
@@ -783,8 +789,14 @@ for (const button of providerButtons) {
     refreshVisibleOutput();
   });
 }
+refineButton.addEventListener('click', () => {
+  refineEnabled = !refineEnabled;
+  syncProviderButtons();
+  refreshVisibleOutput();
+});
 clearProvidersButton.addEventListener('click', () => {
   selectedProviders.clear();
+  refineEnabled = false;
   syncProviderButtons();
   providerButtons[0]?.focus();
   refreshVisibleOutput();

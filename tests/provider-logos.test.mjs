@@ -57,10 +57,10 @@ test('Hotmail is exactly the supplied SVG, with no obsolete PNG or footer credit
   assert.doesNotMatch(html, /hotmail\.png|Hotmail icon by Icons8|icons8\.com/);
 });
 
-test('clear button is outside the scroll track and retains its accessible name', () => {
+test('clear button is outside the scroll track and names both strip filters', () => {
   const heading = html.match(/class="output-heading-meta">([\s\S]*?)<\/div>/)?.[1] ?? '';
   assert.match(heading, /id="clear-providers"/);
-  assert.match(heading, /aria-label="Clear provider filters"/);
+  assert.match(heading, /aria-label="Clear provider and Refine filters"/);
   assert.match(heading, /\bhidden\b/);
   const track = html.match(/class="provider-scroll">([\s\S]*?)<\/div>/)?.[1] ?? '';
   assert.equal((track.match(/data-provider=/g) ?? []).length, 8);

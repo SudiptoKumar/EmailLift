@@ -1,4 +1,5 @@
 import { matchesProviders, type ProviderId } from './providers.ts';
+import { rescueGluedDomain } from './rescue.ts';
 
 export const MAX_INPUT_BYTES = 5 * 1024 * 1024;
 export const MAX_EMAILS = 100_000;
@@ -32,6 +33,7 @@ export interface FilterOptions {
   sort: 'none' | 'az' | 'za';
   groupByDomain: boolean;
   providers?: readonly ProviderId[];
+  refine?: boolean;
 }
 
 export type Separator = 'comma' | 'pipe' | 'colon' | 'newline' | 'semicolon' | 'tab' | 'other';
@@ -117,13 +119,15 @@ export function extractEmails(value: string, options: ExtractOptions = {}): Extr
   for (const match of matches) {
     const raw = match[0];
     const index = match.index ?? 0;
-    const candidate = trimCandidate(raw);
+    const trimmed = trimCandidate(raw);
     const previousCharacter = source[index - 1] ?? '';
     const nextCharacter = source[index + raw.length] ?? '';
     const boundaryPattern = /[A-Z0-9.!#$%&'*+/=?^_`{|}~-]/i;
 
     if (boundaryPattern.test(previousCharacter) || /[A-Z0-9._-]/i.test(nextCharacter)) continue;
-    if (!candidate.includes('@')) continue;
+    if (!trimmed.includes('@')) continue;
+    const rescued = rescueGluedDomain(trimmed, nextCharacter);
+    const candidate = rescued !== trimmed && isValidEmail(rescued) ? rescued : trimmed;
     if (options.maxCandidates !== undefined && found + invalid >= options.maxCandidates) {
       throw new ExtractionLimitError(
         'More than 100,000 email candidates were found. Reduce the input and try again.',
@@ -182,6 +186,7 @@ function makeFilter(options: FilterOptions): (email: string) => boolean {
       (!contains || normalized.includes(contains)) &&
       (!domainFilter || domain.includes(domainFilter)) &&
       (!exclude || !normalized.includes(exclude)) &&
+      (!options.refine || /^[^.]+\.[^.]+$/.test(domain)) &&
       matchesProviders(domain, providers)
     );
   };

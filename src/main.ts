@@ -13,6 +13,7 @@ import {
   type Separator,
 } from './extractor.ts';
 import { SAMPLE_TEXT } from './sample.ts';
+import { CompareUI } from './compare-ui.ts';
 import { getLimitPresentation } from './limits.ts';
 import { icon } from './icons.ts';
 import { countLabel, isProviderId, type ProviderId } from './providers.ts';
@@ -104,6 +105,27 @@ let showAllDomains = false;
 let pendingConfirmation: (() => void) | null = null;
 let workerRequestId = 0;
 let activeWorker: Worker | null = null;
+type Mode = 'extract' | 'compare';
+let mode: Mode = 'extract';
+let importEpoch = 0;
+
+interface ModeState {
+  result: ExtractionResult | null;
+  filters: FilterOptions;
+  separator: string;
+  customSeparator: string;
+  groupSize: string;
+  lowercase: boolean;
+  obfuscated: boolean;
+  showAllOutput: boolean;
+  showAllDomains: boolean;
+  settingsOpen: boolean;
+  domainsOpen: boolean;
+  status: string;
+  kind: 'normal' | 'success' | 'warning' | 'error';
+}
+
+const modeState: Partial<Record<Mode, ModeState>> = {};
 
 const statElements = {
   found: byId<HTMLOutputElement>('stat-found'),
@@ -142,7 +164,7 @@ function updateCharacterCount(): void {
 }
 
 function updateStats(result: ExtractionResult | null): void {
-  statsGrid.hidden = result === null;
+  statsGrid.hidden = result === null || mode === 'compare';
   statElements.found.value = String(result?.found ?? 0);
   statElements.unique.value = String(result?.unique ?? 0);
   statElements.duplicates.value = String(result?.duplicates ?? 0);
@@ -150,7 +172,7 @@ function updateStats(result: ExtractionResult | null): void {
   statElements.domains.value = String(result?.domains.length ?? 0);
   byId<HTMLSpanElement>('unique-badge').textContent = `${(result?.unique ?? 0).toLocaleString(
     'en-US',
-  )} unique`;
+  )} ${mode === 'compare' ? 'new' : 'unique'}`;
   byId<HTMLSpanElement>('domain-summary-count').textContent = String(result?.domains.length ?? 0);
 }
 
@@ -286,7 +308,9 @@ function renderOutput(): void {
   if (filtered.length === 0) {
     setStatus(
       currentResult.unique === 0
-        ? 'No email addresses found. Your input is still here.'
+        ? mode === 'compare'
+          ? 'No new emails.'
+          : 'No email addresses found. Your input is still here.'
         : 'No addresses match these filters.',
       'warning',
     );
@@ -474,6 +498,7 @@ function isSupportedFile(file: File): boolean {
 }
 
 async function importFiles(files: FileList | File[]): Promise<void> {
+  const epoch = importEpoch;
   const selectedFiles = Array.from(files);
   if (selectedFiles.length === 0) return;
 
@@ -492,6 +517,7 @@ async function importFiles(files: FileList | File[]): Promise<void> {
 
   try {
     const contents = await Promise.all(selectedFiles.map((file) => file.text()));
+    if (epoch !== importEpoch || mode !== 'extract') return;
     const addition = contents.join('\n');
     const combined = sourceText.value
       ? `${sourceText.value}${sourceText.value.endsWith('\n') ? '' : '\n'}${addition}`
@@ -510,6 +536,7 @@ async function importFiles(files: FileList | File[]): Promise<void> {
       'success',
     );
   } catch {
+    if (epoch !== importEpoch || mode !== 'extract') return;
     setStatus('A file could not be read. Existing text was not changed.', 'error');
   }
 }
@@ -535,14 +562,17 @@ function downloadFile(content: string, filename: string, mimeType: string): void
 
 async function copyOutput(): Promise<void> {
   if (!currentFormattedOutput) return;
+  const requestedMode = mode;
+  const content = currentFormattedOutput;
   try {
     if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(currentFormattedOutput);
+      await navigator.clipboard.writeText(content);
     } else {
       throw new Error('Clipboard API unavailable');
     }
-    setStatus('Copied to clipboard.', 'success');
+    if (requestedMode === mode) setStatus('Copied to clipboard.', 'success');
   } catch {
+    if (requestedMode !== mode || content !== currentFormattedOutput) return;
     const preview = outputText.value;
     outputText.value = currentFormattedOutput;
     outputText.focus();
@@ -570,6 +600,112 @@ function refreshVisibleOutput(): void {
     );
   }
 }
+
+const compare = new CompareUI({
+  recognizeObfuscated: () => obfuscatedToggle.checked,
+  invalidate: () => {
+    if (mode !== 'compare') return;
+    resetExtractionState();
+    setStatus('');
+  },
+  complete: ({ result }) => {
+    if (mode !== 'compare') return;
+    setStatus('');
+    currentResult = result;
+    showAllOutput = false;
+    showAllDomains = false;
+    renderOutput();
+    byId<HTMLSpanElement>('output-state').textContent = 'Complete';
+    if (currentSummary && currentSummary.unique > 0 && statusMessage.dataset.kind !== 'error') {
+      setStatus(
+        `${countLabel(currentSummary.unique, 'new address', 'new addresses')} ready.`,
+        'success',
+      );
+    }
+  },
+});
+
+const modeExtract = byId<HTMLButtonElement>('mode-extract');
+const modeCompare = byId<HTMLButtonElement>('mode-compare');
+const settingsDetails = byId<HTMLDetailsElement>('settings-details');
+const domainDetails = byId<HTMLDetailsElement>('domain-details');
+
+function saveMode(): void {
+  const kind = statusMessage.dataset.kind;
+  modeState[mode] = {
+    result: currentResult,
+    filters: getFilterOptions(),
+    separator: separatorSelect.value,
+    customSeparator: customSeparatorInput.value,
+    groupSize: groupSizeInput.value,
+    lowercase: lowercaseToggle.checked,
+    obfuscated: obfuscatedToggle.checked,
+    showAllOutput,
+    showAllDomains,
+    settingsOpen: settingsDetails.open,
+    domainsOpen: domainDetails.open,
+    status: statusMessage.textContent ?? '',
+    kind: kind === 'error' || kind === 'warning' || kind === 'success' ? kind : 'normal',
+  };
+}
+
+function switchMode(next: Mode): void {
+  if (next === mode) return;
+  if (activeWorker) {
+    activeWorker.terminate();
+    activeWorker = null;
+    setProcessing(false);
+    setStatus('Extraction cancelled. Your input is preserved.');
+  }
+  importEpoch += 1;
+  saveMode();
+  mode = next;
+  modeExtract.setAttribute('aria-pressed', String(mode === 'extract'));
+  modeCompare.setAttribute('aria-pressed', String(mode === 'compare'));
+  inputPanel.hidden = mode === 'compare';
+  const extractRow = extractButton.parentElement;
+  if (extractRow) extractRow.hidden = mode === 'compare';
+  compare.setVisible(mode === 'compare');
+
+  const state = modeState[mode];
+  currentResult = state?.result ?? null;
+  currentSummary = null;
+  showAllOutput = state?.showAllOutput ?? false;
+  showAllDomains = state?.showAllDomains ?? false;
+  selectedProviders.clear();
+  for (const provider of state?.filters.providers ?? []) selectedProviders.add(provider);
+  syncProviderButtons();
+  containsFilter.value = state?.filters.contains ?? '';
+  domainFilter.value = state?.filters.domain ?? '';
+  excludeFilter.value = state?.filters.exclude ?? '';
+  groupDomainToggle.checked = state?.filters.groupByDomain ?? false;
+  sortButtons.forEach((button) =>
+    button.setAttribute(
+      'aria-pressed',
+      String(button.dataset.sort === (state?.filters.sort ?? 'none')),
+    ),
+  );
+  separatorSelect.value = state?.separator ?? 'newline';
+  customSeparatorInput.value = state?.customSeparator ?? '';
+  customSeparatorInput.disabled = separatorSelect.value !== 'other';
+  customSeparatorInput.removeAttribute('aria-invalid');
+  groupSizeInput.value = state?.groupSize ?? '';
+  groupSizeInput.removeAttribute('aria-invalid');
+  lowercaseToggle.checked = state?.lowercase ?? false;
+  obfuscatedToggle.checked = state?.obfuscated ?? false;
+  settingsDetails.open = state?.settingsOpen ?? false;
+  domainDetails.open = state?.domainsOpen ?? false;
+  setStatus(state?.status ?? '', state?.kind ?? 'normal');
+  if (!currentResult) {
+    resetExtractionState();
+  } else {
+    renderOutput();
+    byId<HTMLSpanElement>('output-state').textContent = 'Complete';
+  }
+}
+
+modeExtract.addEventListener('click', () => switchMode('extract'));
+modeCompare.addEventListener('click', () => switchMode('compare'));
 
 sourceText.addEventListener('input', updateFromInput);
 extractButton.addEventListener('click', runExtraction);
@@ -671,6 +807,10 @@ containsFilter.addEventListener('input', refreshVisibleOutput);
 domainFilter.addEventListener('input', refreshVisibleOutput);
 excludeFilter.addEventListener('input', refreshVisibleOutput);
 obfuscatedToggle.addEventListener('change', () => {
+  if (mode === 'compare') {
+    compare.optionChanged();
+    return;
+  }
   if (currentResult) setStatus('Extraction option changed. Extract again to apply it.', 'normal');
 });
 
@@ -690,6 +830,7 @@ confirmDialog.addEventListener('cancel', () => {
 
 window.addEventListener('beforeunload', () => {
   activeWorker?.terminate();
+  compare.dispose();
 });
 
 syncProviderButtons();

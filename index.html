@@ -116,6 +116,19 @@
       <h1 class="page-heading">Email extractor</h1>
 
       <section class="tool-card" aria-label="Email extraction tool">
+        <div class="mode-switch" role="group" aria-label="Tool mode">
+          <button type="button" id="mode-extract" aria-pressed="true" aria-controls="input-panel">
+            Extract
+          </button>
+          <button
+            type="button"
+            id="mode-compare"
+            aria-pressed="false"
+            aria-controls="compare-panel"
+          >
+            Compare
+          </button>
+        </div>
         <div class="workspace">
           <section class="panel input-panel" id="input-panel" aria-labelledby="input-title">
             <div class="panel-heading">
@@ -156,6 +169,90 @@
                 </label>
               </div>
             </div>
+          </section>
+
+          <section
+            class="panel compare-panel"
+            id="compare-panel"
+            aria-labelledby="compare-title"
+            hidden
+          >
+            <div class="panel-heading">
+              <h2 class="panel-title" id="compare-title">Files</h2>
+              <div class="panel-tools">
+                <button
+                  class="button button--quiet button--small"
+                  type="button"
+                  id="compare-import"
+                >
+                  <span id="compare-import-icon" aria-hidden="true"></span>Import files
+                </button>
+              </div>
+            </div>
+            <input
+              type="file"
+              id="compare-file-input"
+              accept=".csv,.txt,text/csv,text/plain"
+              multiple
+              hidden
+            />
+            <div
+              class="compare-track"
+              id="compare-track"
+              role="group"
+              aria-label="Select NEW files; unselected files are OLD"
+              hidden
+            >
+              <div class="compare-scroll" id="compare-files"></div>
+            </div>
+            <div class="compare-paste-wrap">
+              <label class="sr-only" for="compare-paste">Paste text to compare</label>
+              <textarea
+                class="textarea compare-paste"
+                id="compare-paste"
+                placeholder="Paste messy text here…"
+                spellcheck="false"
+                autocapitalize="off"
+              ></textarea>
+              <button
+                class="compare-paste-toggle"
+                type="button"
+                id="compare-paste-role"
+                aria-label="Pasted text is NEW"
+                aria-pressed="true"
+              >
+                <span class="compare-role-badge" aria-hidden="true">NEW</span>
+              </button>
+            </div>
+            <button
+              class="button button--primary button--extract"
+              type="button"
+              id="compare-button"
+              disabled
+            >
+              Find new emails
+            </button>
+            <div class="compare-stats" id="compare-stats" aria-label="Comparison statistics" hidden>
+              <div class="compare-stat">
+                <output id="compare-found">0</output><span>Found in NEW</span>
+              </div>
+              <div class="compare-stat">
+                <output id="compare-duplicates">0</output><span>Duplicates</span>
+              </div>
+              <div class="compare-stat">
+                <output id="compare-old">0</output><span>Already in OLD</span>
+              </div>
+              <div class="compare-stat">
+                <output id="compare-unique">0</output><span>New unique</span>
+              </div>
+            </div>
+            <p
+              class="compare-status"
+              id="compare-status"
+              role="status"
+              aria-live="polite"
+              aria-atomic="true"
+            ></p>
           </section>
 
           <div class="extract-row">

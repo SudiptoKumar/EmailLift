@@ -6,6 +6,7 @@ export const OUTPUT_RENDER_LIMIT = 500;
 
 export interface ExtractOptions {
   recognizeObfuscated?: boolean;
+  maxCandidates?: number;
 }
 
 export interface DomainCount {
@@ -123,6 +124,11 @@ export function extractEmails(value: string, options: ExtractOptions = {}): Extr
 
     if (boundaryPattern.test(previousCharacter) || /[A-Z0-9._-]/i.test(nextCharacter)) continue;
     if (!candidate.includes('@')) continue;
+    if (options.maxCandidates !== undefined && found + invalid >= options.maxCandidates) {
+      throw new ExtractionLimitError(
+        'More than 100,000 email candidates were found. Reduce the input and try again.',
+      );
+    }
 
     if (!isValidEmail(candidate)) {
       invalid += 1;

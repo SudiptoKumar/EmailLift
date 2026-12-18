@@ -1,34 +1,36 @@
-# EmailLift v6 — Bordered provider strip (SVG revision)
+# EmailLift v7 — Compare
 
-Date: 2026-12-18.
+Date: 2026-12-18. Owner-approved design candidate. Not deployed.
 
-## Scope
+## Source and scope
 
-- Base: verified first v6 ZIP, 834,150 bytes, SHA-256 `edbbbcd4d0bb56ac52f73856a37a346749608b261caba32f78d160f8c044faab`.
-- Owner-approved bordered pill layout unchanged from v6: all eight original circular provider chips, light-gray track, hairline border, six CSS pixels of padding, hidden scrollbar, horizontal scrolling, top-right selected check and blue ring. Clear remains beside the count, outside the track, visible only with selected providers. Filtering, extraction, source preservation, export and other behavior remain unchanged.
-- This revision replaces only the Hotmail PNG with the supplied hotmail.svg file, exactly as attached. File length 4,885 bytes; SHA-256 `d9292ae70db9e2b06087f71c40e945e7eecd616a32d839cf5a89d40fa07a96c7`. No redrawing, modification or remote link. All eight providers are self-hosted SVGs; the other seven SVG files are byte-identical to the base. The supplied file has VTracer generator metadata and intrinsic dimensions of 480 by 480; its geometry is retained.
-- Removed the previous PNG and its Icons8 footer credit at the owner's explicit request; restored the original footer markup and removed the credit-only CSS. The supplied file's independent upstream provenance, licensing and attribution requirements are not authenticated by the format conversion. Permission for publishing without attribution is not verified. Logos serve solely to identify providers; no affiliation or endorsement is claimed.
-- Premium README.md and .github are excluded. Preserve existing documents and workflows when applying the archive. This is an archive-based candidate, not a fresh GitHub checkout. No push or deployment performed.
+- Base: supplied emaillift-current-source.zip, 907,591 bytes; SHA-256 `643b21f3286b1bdf8d5d19682196b9565baa0167db3254ecb28f1d0b121bdaaa`. Baseline verification passed all 43 original tests before editing.
+- Retained the existing Extract workflow and default mode. Compare and Extract have separate in-memory source/result state, format and provider preferences. No new dependencies, credentials, API, storage, or server processing.
+- New Compare view follows the approved preview: square equal-size file tiles in a horizontally scrollable light-gray strip, two-line filename clamp, complete name exposed to assistive technology and on hover, NEW/OLD badges, removal buttons and paste role toggle. Existing brand/header, footer legal links, provider strip and output actions remain. There is no header navigation or FAQ.
+- Files import as OLD; select any number as NEW. Paste defaults to NEW and can be toggled to OLD. Comparison requires at least one selected NEW source. Selecting all files is valid. No OLD source is required.
+- Ten UTF-8 CSV/TXT files, each at most 5 MiB; combined files plus paste also at most 5 MiB to preserve the browser memory budget. Maximum 100,000 valid and invalid email candidates across the distinct sources. Invalid limits or unreadable files fail closed, with no partial comparison output. Exact byte-identical file imports are skipped; filenames alone are not used as identity. UTF-8 BOM is supported; malformed UTF-8 and binary files are rejected.
+- Both files and pasted data are scanned for emails, including addresses in extra CSV columns, rather than requiring an email header or a particular column. Existing email validation and opt-in obfuscated recognition are reused.
+- Case-insensitive comparison; plus tags stay distinct. Output preserves the first observed spelling and import order of NEW files, then NEW paste, before explicit formatting/sorting. Any change to source membership, pasted content, roles or obfuscation invalidates the previous comparison. Export controls cannot export stale results.
+- Counts: Found in NEW means valid occurrences (including repeats); Duplicates means repeated valid NEW occurrences beyond the first; Already in OLD means distinct NEW addresses matched against any OLD source; New unique means distinct remaining addresses. Found minus Duplicates minus Already in OLD equals New unique. Invalid candidate counts are separate status feedback. The four cards represent all comparison results before optional output filtering; the Output count, domain summary and actual copied/downloaded file reflect filters.
+- Real module worker performs file reads, SHA-256 content deduplication, email parsing and set subtraction; cached file parses are reused while sources/settings stay valid. Inputs remain only in page memory. Mode switching cancels unfinished work, retains committed files and pasted text; an unfinished import must be selected again.
+- README.md, .github, public icons, provider logos, legal pages, SEO head, header, footer, dependencies and lockfile, original tests and security policy are byte-identical to the supplied snapshot. The npm package version remains 1.0.1 (no version/dependency churn); delivery label is v7. Historical evidence remains in evidence/; new evidence is under evidence/v7/.
+- Provider marks are used solely for identification. Existing Hotmail SVG retained unchanged. No claim of endorsement or independent license authentication.
 
-## Verification
+## Verification and reproducibility
 
-Evidence includes the command logs, source delta, archive inventory, browser screenshots, request measurement and bundle sizes.
-
-- Node v24.24.0, npm 11.21.3, Vite 7.0.0, Chromium 158.0.8127.0. Application version, dependency pins and lockfile remain byte-identical.
-- npm ci --offline --no-audit --no-fund: exit 0, 215 packages installed. Existing npm warnings for the deprecated ESLint pin and esbuild install-script policy did not prevent a successful production build.
-- Stylelint with --fix and Prettier with --write: exit 0. No delegation or test bypass.
-- npm run verify: exit 0; ESLint, Stylelint, Prettier, strict TypeScript, 43 unit tests, token/SEO/security audit and Vite production build all passed. Logo test now checks the exact supplied SVG digest and absence of the obsolete PNG and credit.
-- 70 Chromium browser assertions passed and additional Playwright expectations passed. All eight images decoded from local paths; Hotmail is the supplied SVG and no external requests are made; old credit absent. Filter OR/AND, source preservation, scoped stats, clipboard, exports, Worker, keyboard and touch scroll passed. Exact target sizes, track rounding/color/padding, top-right check, clear button, no visible scrollbar, no page overflow at six tested widths, no page errors or CSP violations with configured headers.
-- Fresh screenshots at 360 and 1280 CSS pixels show two selected providers. Pixel comparison with original v6 in the main tool area shows differences confined to the Hotmail image bounding box at both widths. Footer returns to the original no-credit design. Screenshot inputs are synthetic.
-- Initial network: 14 timing entries including navigation, 216,928 transferred bytes served without compression in the local test. Gzip (level nine): main JavaScript 6,427 bytes, Worker 1,123 bytes, total 7,550 bytes; CSS 4,248 bytes. Measured budgets pass.
-- Source delta: changed only homepage markup, credit-only CSS, logo test and documentation; replaced PNG with the supplied SVG. Existing TypeScript, tokens, the other seven provider images, original branding/SEO assets, dependencies and security policy byte-identical. Dist and evidence regenerated.
+- Node v24.24.0, npm 11.21.3, Vite 7.0.0, TypeScript 5.8.3, Chromium 158.0.8127.0. Full exact dependency versions in package.json and package-lock.json.
+- npm ci --no-audit --no-fund --fetch-retries=0 --fetch-timeout=20000: exit 0, 215 packages installed. Initial offline cache-only install was unavailable before the online install populated the cache. Existing npm warnings about deprecated ESLint and esbuild install-script policy did not prevent a successful build.
+- npm run verify: exit 0. ESLint, Stylelint, Prettier, strict TypeScript, 60 unit tests (43 original and 17 new), static token/security/SEO audit, and production Vite build passed. Formatting executed by the author; no delegated changes or gate bypass.
+- npm run build:offline: exit 0, including Compare Worker path rewrite. Production dist restored using Vite afterward. Offline browser runtime not independently exercised.
+- Browser evidence: 62 Compare assertions plus additional Playwright expectations; 70 Extract regression assertions plus additional expectations. Compare fixture: 13 valid NEW occurrences, 3 NEW duplicates, 5 distinct matches in OLD, 5 new unique, 1 invalid NEW. Multi-select, paste OLD, mode isolation, export, no stale output, duplicate imports, same-name files, removal, caps, touch scrolling, no overflow at seven widths, strict local CSP and same-origin-only requests passed. File worker rejects 100,001 candidates and succeeds at exactly 100,000. Extract all provider selections, OR/AND, copy, TXT and CSV downloads, formatting, scoped stats, real extraction Worker, keyboard and mobile swipes passed.
+- Browser checks run against the production dist served with local configured CSP headers. To replay, run the Python server in evidence/v7, then each Python browser-check script with Python Playwright and Chromium available; optionally set CHROMIUM_BINARY to the Chromium executable. The large Extract fixture uses DOM value assignment and a real input event due to the large multiline Playwright fill timing out. The large Compare boundary is tested via file input after the large multiline fill timed out. Ordinary pasted text is tested through Playwright fill.
+- Bundle sizes, gzip level nine: home JS 9,125 bytes, Extract Worker 1,156 bytes, Compare Worker 2,163 bytes; combined JS 12,444 bytes. CSS 4,754 bytes. Vite reports main JS 9.16 kB gzip and CSS 4.77 kB gzip. Initial load: 14 requests including navigation, 230,224 bytes uncompressed on the local static server. All measured budgets pass.
+- Current evidence: Compare 360 and 1280 CSS-pixel full-page screenshots, empty mobile screenshot, Extract regression screenshots, browser test scripts and results, source delta, baseline/install/verify/offline build logs, production initial request record, bundle sizes and archive-generated inventory. Screenshot data are synthetic.
 
 ## NOT VERIFIED
 
-- Independent upstream Hotmail license, source and attribution requirements; do not infer clearance from conversion to SVG. Other trademark permissions and latest logo versions are not independently authenticated.
-- Actual Firefox, Safari, physical iOS and Android scrollbar behavior; standard and WebKit suppression tested in Chromium but not universally device-tested.
-- Lighthouse mobile targets, full independent WCAG 2.2 AA and Muse's product audit.
-- Current GitHub main equivalence, live Vercel headers/deployment, CDN caching and Google indexing.
-- Actual mailbox ownership and deliverability.
-
-Ready for Muse's independent audit; no production approval asserted.
+- Lighthouse mobile 95+/100/100/100, complete WCAG 2.2 AA conformance, physical Android/iOS devices and native Safari or Firefox. Chromium simulated touch and keyboard tested.
+- Actual maximum-size pasted text performance on real devices; large multiline Playwright fill timed out. Maximum candidate limit passed with actual file imports and in unit tests. Real-world peak memory/time across low-end phones not measured.
+- Offline static build browser execution, exhaustive CSV encoding variants beyond UTF-8/BOM, mailbox existence or mail deliverability.
+- GitHub live main equivalence beyond the attached snapshot, actual Vercel CDN/cache behavior, Google indexing and search favicon visibility, provider logo trademark/license provenance.
+- Muse's independent audit and Karn's final production approval. No push or deployment.

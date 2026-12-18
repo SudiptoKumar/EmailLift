@@ -41,7 +41,7 @@ for (const filename of compiledFiles) {
   if (!filename.endsWith('.js')) continue;
   let source = await readFile(join(temporaryOutput, filename), 'utf8');
   source = source
-    .replaceAll("new URL('./worker.ts'", "new URL('./worker.js'")
+    .replace(/new URL\('\.\/(worker|compare-worker)\.ts'/g, "new URL('./$1.js'")
     .replace(/(from\s+['"])(\.\.?\/[^'"]+)(['"])/g, (_match, before, specifier, after) => {
       const hasExtension = /\.[a-z0-9]+$/i.test(specifier);
       return `${before}${hasExtension ? specifier : `${specifier}.js`}${after}`;

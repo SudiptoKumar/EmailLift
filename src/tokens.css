@@ -118,4 +118,14 @@
   --content-width: 46rem;
 
   --transition-fast: 140ms ease;
+
+  --compare-tile-size: 6.5rem;
+
+  --compare-paste-min: 5.5rem;
+
+  --compare-mode-width: 28rem;
+
+  --compare-badge-radius: 0.5rem;
+
+  --compare-badge-size: 0.6875rem;
 }

@@ -27,9 +27,9 @@ Nothing you paste is uploaded. There is no account, no tracking, and no server p
 
 <div align="center">
 
-|                                                      Desktop                                                       |                                                      Phone                                                       |
-| :----------------------------------------------------------------------------------------------------------------: | :--------------------------------------------------------------------------------------------------------------: |
-| <img src=".github/assets/screenshot-desktop.png" alt="EmailLift on desktop after extracting emails" width="640" /> | <img src=".github/assets/screenshot-phone.png" alt="EmailLift on a phone after extracting emails" width="220" /> |
+|                                                                 Desktop                                                                  |                                                                 Phone                                                                  |
+| :--------------------------------------------------------------------------------------------------------------------------------------: | :------------------------------------------------------------------------------------------------------------------------------------: |
+| <img src=".github/assets/screenshot-desktop.png" alt="EmailLift on desktop with Gmail and Yahoo provider filter selected" width="640" /> | <img src=".github/assets/screenshot-phone.png" alt="EmailLift on a phone with Gmail and Yahoo provider filter selected" width="220" /> |
 
 </div>
 
@@ -42,25 +42,28 @@ or destroy your input the moment you click Extract. EmailLift does the opposite:
 - **Your input is safe** — source text is never overwritten, empty results keep your text, and clearing asks first.
 - **Correct, not just fast** — case-insensitive deduplication, plus-addressing kept distinct, input order preserved by default.
 - **Clean Apple-like interface** — one tool, first screen, no clutter, no ads, works from small phones to large desktops.
+- **Provider logo filter** — tap Gmail + Yahoo (or any mix of the 8 providers) and only those addresses stay.
 
 ## Features
 
-| Area             | What you get                                                                                                                |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| **Extract**      | Paste text, drag and drop, or import `.txt`, `.csv`, and `.md` files (multiple files append)                                |
-| **Deduplicate**  | Case-insensitive, first-seen spelling kept, `name+tag@` treated as its own address                                          |
-| **Filter**       | Contains, domain, and exclude filters; optional obfuscated-address recognition (`name [at] site [dot] com`), off by default |
-| **Format**       | Comma, pipe, colon, semicolon, tab, new line, or a custom separator; group-by-N blank lines                                 |
-| **Sort & group** | Input order, A–Z, Z–A, group by domain, optional lowercase output                                                           |
-| **Export**       | Copy with feedback, select all, download `.txt` or `.csv`                                                                   |
-| **Insights**     | Found / unique / duplicates / invalid / domain counts, plus a domain summary                                                |
-| **Scale**        | Up to 5 MiB input and 100,000 addresses; large jobs run in a Web Worker so the page stays responsive                        |
+| Area                | What you get                                                                                                                 |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| **Extract**         | Paste text, drag and drop, or import `.txt`, `.csv`, and `.md` files (multiple files append)                                 |
+| **Deduplicate**     | Case-insensitive, first-seen spelling kept, `name+tag@` treated as its own address                                           |
+| **Provider filter** | One-tap logo chips for Gmail, Yahoo, Outlook, Hotmail, iCloud, Proton, AOL, and Live — multi-select, none selected means all |
+| **Filter**          | Contains, domain, and exclude filters; optional obfuscated-address recognition (`name [at] site [dot] com`), off by default  |
+| **Format**          | Comma, pipe, colon, semicolon, tab, new line, or a custom separator; group-by-N blank lines                                  |
+| **Sort & group**    | Input order, A–Z, Z–A, group by domain, optional lowercase output                                                            |
+| **Export**          | Copy with feedback, select all, download `.txt` or `.csv`                                                                    |
+| **Insights**        | Found / unique / duplicates / invalid / domain counts, plus a domain summary                                                 |
+| **Scale**           | Up to 5 MiB input and 100,000 addresses; large jobs run in a Web Worker so the page stays responsive                         |
 
 ## How it works
 
 1. **Paste or import** — drop in any text that contains email addresses.
 2. **Extract** — EmailLift finds, validates, and deduplicates the addresses locally.
-3. **Copy or download** — format the list your way and export it as TXT or CSV.
+3. **Filter by provider** — tap provider logos above the output to keep only Gmail, Yahoo, Outlook, Hotmail, iCloud, Proton, AOL, or Live addresses.
+4. **Copy or download** — format the list your way and export it as TXT or CSV.
 
 ## Privacy
 
@@ -120,9 +123,10 @@ Vite prints the local development URL. No environment variables or credentials a
 EmailLift/
 ├── index.html            # Tool page
 ├── privacy/  terms/      # Legal pages
-├── public/               # Icons, manifest, robots.txt, sitemap.xml, fonts
+├── public/               # White At icons, provider logos, manifest, robots.txt, sitemap.xml, fonts
 ├── src/
 │   ├── extractor.ts      # Extraction, dedupe, filtering, formatting
+│   ├── providers.ts      # Provider logo filter definitions
 │   ├── main.ts           # Interface and interactions
 │   ├── worker.ts         # Web Worker for large inputs
 │   ├── tokens.css        # Design tokens

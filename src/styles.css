@@ -131,8 +131,8 @@ a:hover {
   align-items: center;
   padding-inline: var(--space-2);
   color: var(--color-text-secondary);
-  font-size: var(--font-14);
-  font-weight: 500;
+  font-size: var(--font-12);
+  font-weight: 400;
 }
 
 .site-footer a:hover {

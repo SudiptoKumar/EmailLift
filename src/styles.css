@@ -25,7 +25,6 @@ label,
 summary {
   touch-action: manipulation;
   user-select: none;
-  user-select: none;
 }
 
 html {

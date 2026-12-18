@@ -46,6 +46,7 @@ export class CompareUI {
   private readonly findButton = element<HTMLButtonElement>('compare-button');
   private readonly stats = element<HTMLDivElement>('compare-stats');
   private readonly status = element<HTMLParagraphElement>('compare-status');
+  private readonly fileCount = element<HTMLSpanElement>('compare-file-count');
 
   constructor(private readonly hooks: CompareHooks) {
     element('compare-import-icon').innerHTML = icon('upload', 16);
@@ -169,6 +170,7 @@ export class CompareUI {
   }
 
   private renderTiles(focusId?: number): void {
+    this.fileCount.textContent = `${this.files.length} ${this.files.length === 1 ? 'file' : 'files'}`;
     const offset = this.list.scrollLeft;
     this.list.replaceChildren();
     this.track.hidden = this.files.length === 0;

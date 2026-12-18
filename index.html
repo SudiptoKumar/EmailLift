@@ -185,15 +185,6 @@
           >
             <div class="panel-heading">
               <h2 class="panel-title" id="compare-title">Files</h2>
-              <div class="panel-tools">
-                <button
-                  class="button button--quiet button--small"
-                  type="button"
-                  id="compare-import"
-                >
-                  <span id="compare-import-icon" aria-hidden="true"></span>Import files
-                </button>
-              </div>
             </div>
             <input
               type="file"
@@ -229,6 +220,18 @@
               >
                 <span class="compare-role-badge" aria-hidden="true">NEW</span>
               </button>
+            </div>
+            <div class="textarea-meta">
+              <span id="compare-file-count">0 files</span>
+              <div class="meta-actions">
+                <button
+                  class="button button--quiet button--small"
+                  type="button"
+                  id="compare-import"
+                >
+                  <span id="compare-import-icon" aria-hidden="true"></span>Import files
+                </button>
+              </div>
             </div>
             <button
               class="button button--primary button--extract"

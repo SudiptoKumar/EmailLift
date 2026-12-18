@@ -16,6 +16,16 @@
 
 * {
   box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+a,
+label,
+summary {
+  touch-action: manipulation;
+  user-select: none;
+  user-select: none;
 }
 
 html {

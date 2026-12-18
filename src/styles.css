@@ -856,6 +856,10 @@ dialog::backdrop {
     min-height: 12rem;
   }
 
+  .compare-paste {
+    min-height: 12rem;
+  }
+
   .stats-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     padding-inline: var(--space-4);
@@ -1102,7 +1106,7 @@ dialog::backdrop {
 }
 
 .compare-panel .panel-heading {
-  min-height: var(--control-min);
+  min-height: 2rem;
   align-items: center;
 }
 
@@ -1117,7 +1121,7 @@ dialog::backdrop {
 @keyframes panel-enter {
   from {
     opacity: 0%;
-    transform: translateY(var(--space-2));
+    transform: translateY(0);
   }
 
   to {
@@ -1260,6 +1264,7 @@ dialog::backdrop {
 
 .compare-paste-wrap {
   position: relative;
+  margin-bottom: 2.5rem;
 }
 
 .compare-paste {
@@ -1340,5 +1345,11 @@ dialog::backdrop {
 @media (width <= 340px) {
   .compare-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (width <= 48rem) {
+  .compare-paste {
+    min-height: 12rem;
   }
 }

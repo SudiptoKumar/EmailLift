@@ -155,12 +155,8 @@ try {
   failures.push('Homepage JSON-LD is invalid JSON.');
 }
 const nodeTypes = new Set(graph.map((node) => node['@type']));
-if (
-  !nodeTypes.has('WebSite') ||
-  !nodeTypes.has('SoftwareApplication') ||
-  !nodeTypes.has('FAQPage')
-) {
-  failures.push('Homepage JSON-LD must include WebSite, SoftwareApplication, and FAQPage.');
+if (!nodeTypes.has('WebSite') || !nodeTypes.has('SoftwareApplication')) {
+  failures.push('Homepage JSON-LD must include WebSite and SoftwareApplication.');
 }
 const softwareNode = graph.find((node) => node['@type'] === 'SoftwareApplication');
 if (!softwareNode?.logo || !softwareNode?.image || !Array.isArray(softwareNode?.featureList)) {
@@ -171,30 +167,6 @@ if (softwareNode?.offers?.price !== '0') {
 }
 if (graph.some((node) => node.aggregateRating || node.review || node.reviews)) {
   failures.push('Fake ratings/reviews are prohibited in JSON-LD.');
-}
-
-const stripMarkup = (value) =>
-  value
-    .replace(/<[^>]*>/g, '')
-    .replace(/&amp;/g, '&')
-    .replace(/&nbsp;/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-const visibleFaq = [...homeHtml.matchAll(/<details class="faq-item">([\s\S]*?)<\/details>/g)].map(
-  (match) => {
-    const question =
-      match[1].match(/<summary class="faq-summary">([\s\S]*?)<\/summary>/)?.[1] ?? '';
-    const answer = match[1].match(/<p class="faq-answer">([\s\S]*?)<\/p>/)?.[1] ?? '';
-    return { question: stripMarkup(question), answer: stripMarkup(answer) };
-  },
-);
-const faqNode = graph.find((node) => node['@type'] === 'FAQPage');
-const structuredFaq = (faqNode?.mainEntity ?? []).map((item) => ({
-  question: item.name,
-  answer: item.acceptedAnswer?.text,
-}));
-if (JSON.stringify(visibleFaq) !== JSON.stringify(structuredFaq)) {
-  failures.push('FAQPage JSON-LD must exactly match visible FAQ questions and answers.');
 }
 
 const manifest = JSON.parse(await readFile(join(root, 'public/manifest.webmanifest'), 'utf8'));
@@ -243,9 +215,7 @@ const robotsSource = await readFile(join(root, 'public/robots.txt'), 'utf8');
 if (!robotsSource.includes('Sitemap: https://emaillift.vercel.app/sitemap.xml')) {
   failures.push('robots.txt must reference the canonical sitemap.');
 }
-findings.push(
-  'SEO metadata, JSON-LD/visible FAQ parity, sitemap, robots, manifest, and icon assets checked',
-);
+findings.push('SEO metadata, JSON-LD, sitemap, robots, manifest, and icon assets checked');
 
 const masterLogo = await readFile(join(root, 'public/logo.svg'), 'utf8');
 for (const iconPath of ['public/favicon.svg', 'public/icons/icon-maskable.svg']) {

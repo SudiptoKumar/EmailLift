@@ -150,7 +150,7 @@ a:hover {
 .page-main {
   width: min(calc(100% - var(--space-8)), var(--container-width));
   margin: 0 auto;
-  padding: var(--space-8) 0 var(--space-12);
+  padding: var(--space-8) 0 var(--space-6);
 }
 
 .page-heading {
@@ -695,68 +695,6 @@ a:hover {
 
 .status-message[data-kind='warning'] {
   color: var(--color-warning);
-}
-
-.faq-section {
-  max-width: var(--content-width);
-  margin: 0 auto var(--space-12);
-}
-
-.faq-heading {
-  margin: 0 0 var(--space-3);
-  font-size: var(--font-20);
-  font-weight: 600;
-  letter-spacing: -0.035em;
-}
-
-.faq-list {
-  overflow: hidden;
-  border: var(--border-width) solid var(--color-border-soft);
-  border-radius: var(--radius-large);
-  background: var(--color-surface);
-}
-
-.faq-item + .faq-item {
-  border-top: var(--border-width) solid var(--color-border-soft);
-}
-
-.faq-summary {
-  min-height: 3.5rem;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-  padding: var(--space-3) var(--space-4);
-  cursor: pointer;
-  font-size: var(--font-14);
-  font-weight: 600;
-  list-style: none;
-}
-
-.faq-summary::-webkit-details-marker {
-  display: none;
-}
-
-.faq-summary::after {
-  width: 1rem;
-  height: 1rem;
-  flex: 0 0 auto;
-  content: '';
-  background: var(--color-text-secondary);
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
-    center / contain no-repeat;
-  transition: transform var(--transition-fast);
-}
-
-.faq-item[open] .faq-summary::after {
-  transform: rotate(180deg);
-}
-
-.faq-answer {
-  margin: 0;
-  padding: 0 var(--space-4) var(--space-4);
-  color: var(--color-text-secondary);
-  font-size: var(--font-14);
 }
 
 .site-footer {

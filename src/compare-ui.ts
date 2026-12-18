@@ -76,6 +76,16 @@ export class CompareUI {
       this.updateReady();
     });
     this.findButton.addEventListener('click', () => this.compare());
+    element<HTMLButtonElement>('compare-clear').addEventListener('click', () => {
+      this.files = [];
+      this.paste.value = '';
+      this.pasteIsNew = true;
+      this.hadPaste = false;
+      this.invalidate();
+      this.renderTiles();
+      this.renderPasteRole();
+      this.updateReady();
+    });
     this.renderPasteRole();
     this.updateReady();
   }

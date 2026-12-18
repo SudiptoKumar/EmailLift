@@ -694,7 +694,7 @@ a:hover {
   min-height: 3rem;
   display: flex;
   align-items: center;
-  justify-content: flex-start;
+  justify-content: center;
   flex-wrap: nowrap;
   gap: var(--space-4);
   margin: 0 auto;
@@ -900,7 +900,7 @@ dialog::backdrop {
   .site-footer {
     flex-direction: row;
     align-items: center;
-    justify-content: flex-start;
+    justify-content: center;
     padding-block: var(--space-2);
   }
 }

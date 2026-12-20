@@ -14,9 +14,17 @@ import {
 } from './extractor.ts';
 import { SAMPLE_TEXT } from './sample.ts';
 import { CompareUI } from './compare-ui.ts';
+import type { Comparison } from './compare.ts';
 import { getLimitPresentation } from './limits.ts';
 import { icon } from './icons.ts';
 import { countLabel, isProviderId, type ProviderId } from './providers.ts';
+import {
+  applyComparisonTypoFix,
+  applyQualitySettings,
+  DEFAULT_QUALITY_SETTINGS,
+  type QualityCounts,
+  type QualitySettings,
+} from './quality.ts';
 
 interface WorkerRequest {
   id: number;
@@ -82,6 +90,30 @@ const providerButtons = Array.from(document.querySelectorAll<HTMLButtonElement>(
 const clearProvidersButton = byId<HTMLButtonElement>('clear-providers');
 const selectedProviders = new Set<ProviderId>();
 const refineButton = byId<HTMLButtonElement>('refine-toggle');
+const qualityButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-quality]'));
+const qualitySwitches = {
+  fixDomainTypos: byId<HTMLInputElement>('fix-domain-typos-toggle'),
+  hideRoleEmails: byId<HTMLInputElement>('hide-role-emails-toggle'),
+  hideDisposable: byId<HTMLInputElement>('hide-disposable-toggle'),
+};
+const qualityCountElements = {
+  fixed: byId<HTMLSpanElement>('fixed-count'),
+  roleHidden: byId<HTMLSpanElement>('role-hidden-count'),
+  disposableHidden: byId<HTMLSpanElement>('disposable-hidden-count'),
+  suppressionRemoved: byId<HTMLOutputElement>('suppression-removed-count'),
+};
+const suppressionText = byId<HTMLTextAreaElement>('suppression-text');
+const suppressionFileInput = byId<HTMLInputElement>('suppression-file-input');
+const suppressionImportButton = byId<HTMLButtonElement>('suppression-import');
+const suppressionClearButton = byId<HTMLButtonElement>('suppression-clear');
+const invalidSection = byId<HTMLElement>('invalid-section');
+const invalidList = byId<HTMLUListElement>('invalid-list');
+const invalidCount = byId<HTMLOutputElement>('invalid-count');
+const invalidLimitRow = byId<HTMLDivElement>('invalid-limit-row');
+const invalidLimitLabel = byId<HTMLSpanElement>('invalid-limit-label');
+const showAllInvalidButton = byId<HTMLButtonElement>('show-all-invalid-button');
+let qualitySettings: QualitySettings = { ...DEFAULT_QUALITY_SETTINGS };
+let showAllInvalid = false;
 let refineEnabled = false;
 
 function syncProviderButtons(): void {
@@ -93,13 +125,32 @@ function syncProviderButtons(): void {
     );
   }
   refineButton.setAttribute('aria-pressed', String(refineEnabled));
-  clearProvidersButton.hidden = selectedProviders.size === 0 && !refineEnabled;
+  for (const button of qualityButtons) {
+    const key = button.dataset.quality as keyof Pick<
+      QualitySettings,
+      'fixDomainTypos' | 'hideRoleEmails' | 'hideDisposable'
+    >;
+    button.setAttribute('aria-pressed', String(qualitySettings[key]));
+  }
+  for (const [key, control] of Object.entries(qualitySwitches) as [
+    keyof typeof qualitySwitches,
+    HTMLInputElement,
+  ][]) {
+    control.checked = qualitySettings[key];
+  }
+  clearProvidersButton.hidden =
+    selectedProviders.size === 0 &&
+    !refineEnabled &&
+    !qualitySettings.fixDomainTypos &&
+    !qualitySettings.hideRoleEmails &&
+    !qualitySettings.hideDisposable;
 }
 
 byId<HTMLSpanElement>('import-icon').innerHTML = icon('upload', 16);
 byId<HTMLSpanElement>('copy-icon').innerHTML = icon('copy', 16);
 
 let currentResult: ExtractionResult | null = null;
+let currentComparison: Comparison | null = null;
 let currentSummary: ExtractionResult | null = null;
 let currentFilteredEmails: string[] = [];
 let currentFormattedOutput = '';
@@ -114,6 +165,7 @@ let importEpoch = 0;
 
 interface ModeState {
   result: ExtractionResult | null;
+  comparison: Comparison | null;
   filters: FilterOptions;
   separator: string;
   customSeparator: string;
@@ -124,6 +176,8 @@ interface ModeState {
   showAllDomains: boolean;
   settingsOpen: boolean;
   domainsOpen: boolean;
+  quality: QualitySettings;
+  showAllInvalid: boolean;
   status: string;
   kind: 'normal' | 'success' | 'warning' | 'error';
 }
@@ -137,6 +191,23 @@ const statElements = {
   invalid: byId<HTMLOutputElement>('stat-invalid'),
   domains: byId<HTMLOutputElement>('stat-domains'),
 };
+
+const compareStatsElements = {
+  panel: byId<HTMLDivElement>('compare-stats'),
+  found: byId<HTMLOutputElement>('compare-found'),
+  duplicates: byId<HTMLOutputElement>('compare-duplicates'),
+  old: byId<HTMLOutputElement>('compare-old'),
+  unique: byId<HTMLOutputElement>('compare-unique'),
+};
+
+function updateCompareMetrics(comparison: Comparison | null): void {
+  compareStatsElements.panel.hidden = comparison === null || mode !== 'compare';
+  if (!comparison) return;
+  compareStatsElements.found.value = String(comparison.metrics.found);
+  compareStatsElements.duplicates.value = String(comparison.metrics.duplicates);
+  compareStatsElements.old.value = String(comparison.metrics.alreadyOld);
+  compareStatsElements.unique.value = String(comparison.metrics.newUnique);
+}
 
 function setStatus(
   message: string,
@@ -177,6 +248,41 @@ function updateStats(result: ExtractionResult | null): void {
     'en-US',
   )} ${mode === 'compare' ? 'new' : 'unique'}`;
   byId<HTMLSpanElement>('domain-summary-count').textContent = String(result?.domains.length ?? 0);
+}
+
+function updateQualityCounts(counts: QualityCounts): void {
+  qualityCountElements.fixed.textContent = counts.fixed > 0 ? `${counts.fixed} fixed` : '';
+  qualityCountElements.roleHidden.textContent =
+    counts.roleHidden > 0 ? `${counts.roleHidden} hidden` : '';
+  qualityCountElements.disposableHidden.textContent =
+    counts.disposableHidden > 0 ? `${counts.disposableHidden} hidden` : '';
+  qualityCountElements.suppressionRemoved.value = String(counts.suppressionRemoved);
+}
+
+function renderInvalidCandidates(result: ExtractionResult | null): void {
+  invalidSection.hidden = mode !== 'extract';
+  invalidList.replaceChildren();
+  const candidateMap = new Map<string, string>();
+  for (const candidate of result?.invalidCandidates ?? []) {
+    const key = candidate.toLocaleLowerCase('en-US');
+    if (!candidateMap.has(key)) candidateMap.set(key, candidate);
+  }
+  const candidates = Array.from(candidateMap.values());
+  invalidCount.value = String(candidates.length);
+  invalidList.hidden = candidates.length === 0;
+  const visible = showAllInvalid ? candidates : candidates.slice(0, 100);
+  for (const candidate of visible) {
+    const item = document.createElement('li');
+    item.className = 'invalid-item';
+    item.textContent = candidate;
+    invalidList.append(item);
+  }
+  const hasMore = candidates.length > 100;
+  invalidLimitRow.hidden = !hasMore;
+  invalidLimitLabel.textContent = showAllInvalid
+    ? `Showing all ${candidates.length.toLocaleString('en-US')} invalid candidates`
+    : `Showing first 100 of ${candidates.length.toLocaleString('en-US')}`;
+  showAllInvalidButton.textContent = showAllInvalid ? 'Show fewer' : 'Show all';
 }
 
 function getFilterOptions(): FilterOptions {
@@ -255,6 +361,14 @@ function renderDomains(result: ExtractionResult): void {
 
 function renderOutput(): void {
   if (!currentResult) {
+    updateQualityCounts({
+      fixed: 0,
+      suppressionRemoved: 0,
+      roleHidden: 0,
+      disposableHidden: 0,
+    });
+    renderInvalidCandidates(null);
+    updateCompareMetrics(null);
     currentFilteredEmails = [];
     currentFormattedOutput = '';
     outputText.value = '';
@@ -267,10 +381,35 @@ function renderOutput(): void {
     return;
   }
 
+  let sourceForQuality = currentResult;
+  let settingsForQuality = qualitySettings;
+  let fixedCountOverride: number | undefined;
+  let comparisonForMetrics: Comparison | null = null;
+  if (mode === 'compare' && currentComparison) {
+    const comparisonQuality = applyComparisonTypoFix(
+      currentComparison,
+      qualitySettings.fixDomainTypos,
+    );
+    sourceForQuality = comparisonQuality.comparison.result;
+    fixedCountOverride = comparisonQuality.fixed;
+    settingsForQuality = { ...qualitySettings, fixDomainTypos: false };
+    comparisonForMetrics = comparisonQuality.comparison;
+  }
+  const quality = applyQualitySettings(sourceForQuality, settingsForQuality, fixedCountOverride);
+  updateQualityCounts(quality.counts);
+  renderInvalidCandidates(currentResult);
   const filterOptions = getFilterOptions();
-  const filtered = filterEmails(currentResult.emails, filterOptions);
+  const filtered = filterEmails(quality.result.emails, filterOptions);
   const formatOptions = getFormatOptions();
-  currentSummary = summarizeFiltered(currentResult, filtered, filterOptions);
+  currentSummary = summarizeFiltered(quality.result, filtered, filterOptions);
+  updateCompareMetrics(
+    comparisonForMetrics
+      ? {
+          ...comparisonForMetrics,
+          metrics: { ...comparisonForMetrics.metrics, newUnique: currentSummary.unique },
+        }
+      : null,
+  );
   updateStats(currentSummary);
   renderDomains(currentSummary);
   if (!formatOptions) {
@@ -329,7 +468,9 @@ function renderOutput(): void {
 
 function resetExtractionState(): void {
   currentResult = null;
+  currentComparison = null;
   currentSummary = null;
+  showAllInvalid = false;
   currentFilteredEmails = [];
   currentFormattedOutput = '';
   showAllOutput = false;
@@ -356,6 +497,8 @@ function updateFromInput(): void {
 
 function finishExtraction(result: ExtractionResult): void {
   currentResult = result;
+  currentComparison = null;
+  showAllInvalid = false;
   showAllOutput = false;
   showAllDomains = false;
   renderOutput();
@@ -471,9 +614,22 @@ function clearAllData(): void {
   excludeFilter.value = '';
   selectedProviders.clear();
   refineEnabled = false;
+  qualitySettings = { ...DEFAULT_QUALITY_SETTINGS };
+  suppressionText.value = '';
+  showAllInvalid = false;
   syncProviderButtons();
+  delete modeState[mode];
+  renderOutput();
   setStatus('Input and results cleared.', 'success');
   sourceText.focus();
+}
+
+function clearCurrentQualitySettings(): void {
+  qualitySettings = { ...DEFAULT_QUALITY_SETTINGS };
+  suppressionText.value = '';
+  showAllInvalid = false;
+  syncProviderButtons();
+  renderOutput();
 }
 
 function loadSample(): void {
@@ -608,15 +764,18 @@ function refreshVisibleOutput(): void {
 
 const compare = new CompareUI({
   recognizeObfuscated: () => obfuscatedToggle.checked,
+  clear: clearCurrentQualitySettings,
   invalidate: () => {
     if (mode !== 'compare') return;
+    currentComparison = null;
     resetExtractionState();
     setStatus('');
   },
-  complete: ({ result }) => {
+  complete: (comparison) => {
     if (mode !== 'compare') return;
     setStatus('');
-    currentResult = result;
+    currentComparison = comparison;
+    currentResult = comparison.result;
     showAllOutput = false;
     showAllDomains = false;
     renderOutput();
@@ -649,6 +808,9 @@ function saveMode(): void {
     showAllDomains,
     settingsOpen: settingsDetails.open,
     domainsOpen: domainDetails.open,
+    comparison: currentComparison,
+    quality: { ...qualitySettings },
+    showAllInvalid,
     status: statusMessage.textContent ?? '',
     kind: kind === 'error' || kind === 'warning' || kind === 'success' ? kind : 'normal',
   };
@@ -675,12 +837,16 @@ function switchMode(next: Mode): void {
 
   const state = modeState[mode];
   currentResult = state?.result ?? null;
+  currentComparison = state?.comparison ?? null;
   currentSummary = null;
   showAllOutput = state?.showAllOutput ?? false;
   showAllDomains = state?.showAllDomains ?? false;
   selectedProviders.clear();
   for (const provider of state?.filters.providers ?? []) selectedProviders.add(provider);
   refineEnabled = state?.filters.refine ?? false;
+  qualitySettings = { ...(state?.quality ?? DEFAULT_QUALITY_SETTINGS) };
+  showAllInvalid = state?.showAllInvalid ?? false;
+  suppressionText.value = qualitySettings.suppressionText;
   syncProviderButtons();
   containsFilter.value = state?.filters.contains ?? '';
   domainFilter.value = state?.filters.domain ?? '';
@@ -798,9 +964,100 @@ refineButton.addEventListener('click', () => {
 clearProvidersButton.addEventListener('click', () => {
   selectedProviders.clear();
   refineEnabled = false;
+  qualitySettings = {
+    ...qualitySettings,
+    fixDomainTypos: false,
+    hideRoleEmails: false,
+    hideDisposable: false,
+  };
   syncProviderButtons();
   providerButtons[0]?.focus();
   refreshVisibleOutput();
+});
+
+function toggleQualitySetting(
+  key: keyof Pick<QualitySettings, 'fixDomainTypos' | 'hideRoleEmails' | 'hideDisposable'>,
+): void {
+  qualitySettings = { ...qualitySettings, [key]: !qualitySettings[key] };
+  syncProviderButtons();
+  refreshVisibleOutput();
+}
+
+for (const button of qualityButtons) {
+  button.addEventListener('click', () => {
+    const key = button.dataset.quality as keyof Pick<
+      QualitySettings,
+      'fixDomainTypos' | 'hideRoleEmails' | 'hideDisposable'
+    >;
+    if (!Object.hasOwn(qualitySwitches, key)) return;
+    toggleQualitySetting(key);
+  });
+}
+
+for (const [key, control] of Object.entries(qualitySwitches) as [
+  keyof typeof qualitySwitches,
+  HTMLInputElement,
+][]) {
+  control.addEventListener('change', () => {
+    qualitySettings = { ...qualitySettings, [key]: control.checked };
+    syncProviderButtons();
+    refreshVisibleOutput();
+  });
+}
+
+suppressionText.addEventListener('input', () => {
+  qualitySettings = { ...qualitySettings, suppressionText: suppressionText.value };
+  refreshVisibleOutput();
+});
+
+suppressionClearButton.addEventListener('click', () => {
+  suppressionText.value = '';
+  qualitySettings = { ...qualitySettings, suppressionText: '' };
+  refreshVisibleOutput();
+  suppressionText.focus();
+});
+
+suppressionImportButton.addEventListener('click', () => suppressionFileInput.click());
+suppressionFileInput.addEventListener('change', async () => {
+  const files = Array.from(suppressionFileInput.files ?? []);
+  suppressionFileInput.value = '';
+  if (files.length === 0) return;
+  const unsupported = files.find((file) => !/\.(?:txt|csv|md)$/i.test(file.name));
+  if (unsupported) {
+    setStatus(`Unsupported file: ${unsupported.name}. Choose TXT, CSV or MD.`, 'error');
+    return;
+  }
+  const bytes = files.reduce(
+    (total, file) => total + file.size,
+    getUtf8ByteLength(suppressionText.value),
+  );
+  if (bytes > MAX_INPUT_BYTES) {
+    setStatus('The suppression list would exceed 5 MiB.', 'error');
+    return;
+  }
+  try {
+    const contents = await Promise.all(files.map((file) => file.text()));
+    const addition = contents.filter(Boolean).join('\n');
+    const combined = [suppressionText.value, addition].filter(Boolean).join('\n');
+    if (getUtf8ByteLength(combined) > MAX_INPUT_BYTES) {
+      setStatus('The suppression list would exceed 5 MiB.', 'error');
+      return;
+    }
+    suppressionText.value = combined;
+    qualitySettings = { ...qualitySettings, suppressionText: combined };
+    refreshVisibleOutput();
+    setStatus(
+      `${files.length} suppression file${files.length === 1 ? '' : 's'} imported.`,
+      'success',
+    );
+  } catch {
+    setStatus('A suppression file could not be read.', 'error');
+  }
+});
+
+showAllInvalidButton.addEventListener('click', () => {
+  showAllInvalid = !showAllInvalid;
+  renderInvalidCandidates(currentResult);
 });
 
 separatorSelect.addEventListener('change', updateFormatControls);

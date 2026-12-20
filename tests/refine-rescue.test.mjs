@@ -189,7 +189,7 @@ test('inline Refine button is last, shares chip/check styles and has accessible 
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const strip = html.match(/class="provider-scroll">([\s\S]*?)<\/div>/)[1];
   const buttons = [...strip.matchAll(/<button[\s\S]*?<\/button>/g)].map((match) => match[0]);
-  assert.equal(buttons.length, 9);
+  assert.equal(buttons.length, 12);
   assert.match(buttons[7], /data-provider="live"/);
   const last = buttons[8];
   for (const attribute of [
@@ -205,4 +205,7 @@ test('inline Refine button is last, shares chip/check styles and has accessible 
   }
   assert.match(last, /<svg/);
   assert.doesNotMatch(last, /<img|\bdata-provider=|\btabindex=/);
+  assert.match(buttons[9], /data-quality="fixDomainTypos"/);
+  assert.match(buttons[10], /data-quality="hideRoleEmails"/);
+  assert.match(buttons[11], /data-quality="hideDisposable"/);
 });

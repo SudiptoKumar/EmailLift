@@ -32,6 +32,9 @@ export interface CompareMetrics {
 export interface Comparison {
   metrics: CompareMetrics;
   result: ExtractionResult;
+  newEmails: string[];
+  oldEmails: string[];
+  newOccurrences: Map<string, number>;
 }
 
 export interface CompareRequest {
@@ -80,6 +83,7 @@ export function validateCompareInput(files: readonly CompareFile[], paste: strin
 export function compareSources(sources: readonly CompareSource[]): Comparison {
   if (!sources.some((source) => source.isNew)) throw new Error('Select a NEW source.');
   const old = new Set<string>();
+  const oldEmails: string[] = [];
   let found = 0;
   let invalidNew = 0;
   let invalidOld = 0;
@@ -93,29 +97,44 @@ export function compareSources(sources: readonly CompareSource[]): Comparison {
       invalidNew += source.result.invalid;
     } else {
       invalidOld += source.result.invalid;
-      for (const email of source.result.emails) old.add(keyOf(email));
+      for (const email of source.result.emails) {
+        const key = keyOf(email);
+        if (!old.has(key)) oldEmails.push(email);
+        old.add(key);
+      }
     }
   }
   const seen = new Set<string>();
-  const emails: string[] = [];
-  const occurrences = new Map<string, number>();
-  const domains = new Map<string, number>();
+  const newEmails: string[] = [];
+  const newOccurrences = new Map<string, number>();
   let alreadyOld = 0;
   for (const source of sources) {
     if (!source.isNew) continue;
     for (const email of source.result.emails) {
       const key = keyOf(email);
-      if (seen.has(key)) continue;
-      seen.add(key);
-      if (old.has(key)) {
-        alreadyOld += 1;
-        continue;
+      const amount = source.result.occurrences.get(key) ?? 1;
+      newOccurrences.set(key, (newOccurrences.get(key) ?? 0) + amount);
+      if (!seen.has(key)) {
+        seen.add(key);
+        newEmails.push(email);
       }
-      emails.push(email);
-      occurrences.set(key, 1);
-      const domain = key.slice(key.lastIndexOf('@') + 1);
-      domains.set(domain, (domains.get(domain) ?? 0) + 1);
     }
+  }
+  const emails = newEmails.filter((email) => {
+    const existing = old.has(keyOf(email));
+    if (existing) alreadyOld += 1;
+    return !existing;
+  });
+  const occurrences = new Map<string, number>();
+  const domains = new Map<string, number>();
+  let retainedFound = 0;
+  for (const email of emails) {
+    const key = keyOf(email);
+    const amount = newOccurrences.get(key) ?? 1;
+    occurrences.set(key, amount);
+    retainedFound += amount;
+    const domain = key.slice(key.lastIndexOf('@') + 1);
+    domains.set(domain, (domains.get(domain) ?? 0) + 1);
   }
   return {
     metrics: {
@@ -128,14 +147,17 @@ export function compareSources(sources: readonly CompareSource[]): Comparison {
     },
     result: {
       emails,
-      found: emails.length,
+      found: retainedFound,
       unique: emails.length,
-      duplicates: 0,
+      duplicates: retainedFound - emails.length,
       invalid: 0,
       occurrences,
       invalidCandidates: [],
       domains: Array.from(domains, ([domain, count]) => ({ domain, count })),
     },
+    newEmails,
+    oldEmails,
+    newOccurrences,
   };
 }
 

@@ -46,6 +46,8 @@ export interface FormatOptions {
 }
 
 const CANDIDATE_PATTERN = /[A-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Z0-9._-]+/gi;
+const INVALID_CANDIDATE_PATTERN =
+  /[A-Z0-9.!#$%&'*+/=?^_`{|}~-]+@@[A-Z0-9._-]+(?=$|[\s,;.!?)}\]])|[A-Z0-9.!#$%&'*+/=?^_`{|}~-]+\s*@\s*[A-Z0-9._-]*(?=$|[\s,;.!?)}\]])|(?<![A-Z0-9.!#$%&'*+/=?^_`{|}~-])@[A-Z0-9._-]+(?=$|[\s,;.!?)}\]])/gi;
 const LOCAL_PART_PATTERN = /^[A-Z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[A-Z0-9!#$%&'*+/=?^_`{|}~-]+)*$/i;
 const DOMAIN_LABEL_PATTERN = /^[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?$/i;
 const DOMAIN_PATTERN =
@@ -77,9 +79,15 @@ export function isValidEmail(value: string): boolean {
   const local = value.slice(0, separatorIndex);
   const domain = value.slice(separatorIndex + 1);
   if (local.length > 64 || domain.length > 253) return false;
-  if (!LOCAL_PART_PATTERN.test(local) || !DOMAIN_PATTERN.test(domain)) return false;
+  if (!LOCAL_PART_PATTERN.test(local) || !isValidDomain(domain)) return false;
 
-  const labels = domain.split('.');
+  return true;
+}
+
+export function isValidDomain(value: string): boolean {
+  if (value.length > 253 || !DOMAIN_PATTERN.test(value)) return false;
+
+  const labels = value.split('.');
   if (
     labels.some(
       (label) => label.length === 0 || label.length > 63 || !DOMAIN_LABEL_PATTERN.test(label),
@@ -112,7 +120,7 @@ export function extractEmails(value: string, options: ExtractOptions = {}): Extr
   const matches = source.matchAll(CANDIDATE_PATTERN);
   const emails: string[] = [];
   const occurrences = new Map<string, number>();
-  const invalidCandidates: string[] = [];
+  const invalidCandidateRecords: { candidate: string; index: number }[] = [];
   let found = 0;
   let invalid = 0;
 
@@ -136,7 +144,7 @@ export function extractEmails(value: string, options: ExtractOptions = {}): Extr
 
     if (!isValidEmail(candidate)) {
       invalid += 1;
-      invalidCandidates.push(candidate);
+      invalidCandidateRecords.push({ candidate, index });
       continue;
     }
 
@@ -151,6 +159,38 @@ export function extractEmails(value: string, options: ExtractOptions = {}): Extr
     const previous = occurrences.get(key) ?? 0;
     occurrences.set(key, previous + 1);
     if (previous === 0) emails.push(candidate);
+  }
+
+  // A separate scanner reports malformed email-like input without changing
+  // which valid addresses the established extraction expression recognizes.
+  const knownInvalid = new Set(
+    invalidCandidateRecords.map(({ candidate }) => candidate.toLocaleLowerCase('en-US')),
+  );
+  const additionalInvalidCandidates: { candidate: string; index: number }[] = [];
+  for (const match of source.matchAll(INVALID_CANDIDATE_PATTERN)) {
+    const candidate = trimCandidate((match[0] ?? '').trim());
+    if (!candidate.includes('@') || isValidEmail(candidate)) continue;
+    const key = candidate.toLocaleLowerCase('en-US');
+    if (knownInvalid.has(key)) continue;
+    additionalInvalidCandidates.push({ candidate, index: match.index ?? 0 });
+    if (
+      options.maxCandidates !== undefined &&
+      found + invalid + additionalInvalidCandidates.length > options.maxCandidates
+    ) {
+      throw new ExtractionLimitError(
+        'More than 100,000 email candidates were found. Reduce the input and try again.',
+      );
+    }
+  }
+  invalid += additionalInvalidCandidates.length;
+  invalidCandidateRecords.push(...additionalInvalidCandidates);
+  invalidCandidateRecords.sort((left, right) => left.index - right.index);
+  const invalidCandidates = invalidCandidateRecords.map(({ candidate }) => candidate);
+
+  if (options.maxCandidates !== undefined && found + invalid > options.maxCandidates) {
+    throw new ExtractionLimitError(
+      'More than 100,000 email candidates were found. Reduce the input and try again.',
+    );
   }
 
   const domainCounts = new Map<string, number>();

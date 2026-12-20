@@ -28,9 +28,8 @@ Nothing you paste is uploaded. There is no account, no tracking, and no server p
 <div align="center">
 
 |                                                                 Desktop                                                                  |                                                                 Phone                                                                  |
-| :---: | :---: |
+| :--------------------------------------------------------------------------------------------------------------------------------------: | :------------------------------------------------------------------------------------------------------------------------------------: |
 | <img src=".github/assets/screenshot-desktop.png" alt="EmailLift on desktop with Gmail and Yahoo provider filter selected" width="640" /> | <img src=".github/assets/screenshot-phone.png" alt="EmailLift on a phone with Gmail and Yahoo provider filter selected" width="220" /> |
-
 
 </div>
 
@@ -44,33 +43,41 @@ or destroy your input the moment you click Extract. EmailLift does the opposite:
 - **Correct, not just fast** — case-insensitive deduplication, plus-addressing kept distinct, input order preserved by default.
 - **Clean Apple-like interface** — one tool, first screen, no clutter, no ads, works from small phones to large desktops.
 - **Provider logo filter** — tap Gmail + Yahoo (or any mix of the 8 providers) and only those addresses stay.
+- **Quality controls** — correct only unambiguous known-provider domain typos, hide exact role addresses and curated disposable domains, and maintain a local suppression list.
+- **Invalid review** — inspect distinct malformed email-like candidates from Extract input without changing which valid addresses are extracted.
 
 ## Features
 
-- ****Extract**** — Paste text, drag and drop, or import `.txt`, `.csv`, and `.md` files (multiple files append)
-- ****Deduplicate**** — Case-insensitive, first-seen spelling kept, `name+tag@` treated as its own address
-- ****Provider filter**** — One-tap logo chips for Gmail, Yahoo, Outlook, Hotmail, iCloud, Proton, AOL, and Live — multi-select, none selected means all
-- ****Compare new vs old**** — Upload up to 10 files, tap square tiles to mark multiple NEW (unselected = OLD), paste toggleable NEW/OLD — output only unique emails in NEW not in OLD
-- ****Refine**** — Last tile in the logo strip — when on, rejects any domain with more than one dot (`@gmail.com.de`, `@yahoo.co.kr`)
-- ****Smart rescue**** — Junk letters glued after a known domain are trimmed (`ana@gmail.comnow` → `ana@gmail.com`)
-- ****Filter**** — Contains, domain, and exclude filters; optional obfuscated-address recognition (`name [at] site [dot] com`), off by default
-- ****Format**** — Comma, pipe, colon, semicolon, tab, new line, or a custom separator; group-by-N blank lines
-- ****Sort & group**** — Input order, A–Z, Z–A, group by domain, optional lowercase output
-- ****Export**** — Copy with feedback, select all, download `.txt` or `.csv`
-- ****Insights**** — Found / unique / duplicates / invalid / domain counts, plus a domain summary
-- ****Scale**** — Up to 5 MiB input and 100,000 addresses; large jobs run in a Web Worker so the page stays responsive
-
+| Area                   | What you get                                                                                                                                            |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Extract**            | Paste text, drag and drop, or import `.txt`, `.csv`, and `.md` files (multiple files append)                                                            |
+| **Deduplicate**        | Case-insensitive, first-seen spelling kept, `name+tag@` treated as its own address                                                                      |
+| **Provider filter**    | One-tap logo chips for Gmail, Yahoo, Outlook, Hotmail, iCloud, Proton, AOL, and Live — multi-select, none selected means all                            |
+| **Compare new vs old** | Upload up to 10 files, tap square tiles to mark multiple NEW (unselected = OLD), paste toggleable NEW/OLD — output only unique emails in NEW not in OLD |
+| **Refine**             | Last tile in the logo strip — when on, rejects any domain with more than one dot (`@gmail.com.de`, `@yahoo.co.kr`)                                      |
+| **Smart rescue**       | Junk letters glued after a known domain are trimmed (`ana@gmail.comnow` → `ana@gmail.com`)                                                              |
+| **Quality**            | Optional known-domain typo correction, exact role-address filtering, and a bundled disposable-domain filter — all local and switchable                  |
+| **Suppression**        | Exclude exact email addresses or whole domains from both Extract and Compare output, with session-only entries and local file import                    |
+| **Invalid review**     | Review case-insensitively deduplicated malformed candidates from Extract input, with the list capped until expanded                                     |
+| **Filter**             | Contains, domain, and exclude filters; optional obfuscated-address recognition (`name [at] site [dot] com`), off by default                             |
+| **Format**             | Comma, pipe, colon, semicolon, tab, new line, or a custom separator; group-by-N blank lines                                                             |
+| **Sort & group**       | Input order, A–Z, Z–A, group by domain, optional lowercase output                                                                                       |
+| **Export**             | Copy with feedback, select all, download `.txt` or `.csv`                                                                                               |
+| **Insights**           | Found / unique / duplicates / invalid / domain counts, plus a domain summary                                                                            |
+| **Scale**              | Up to 5 MiB input and 100,000 addresses; large jobs run in a Web Worker so the page stays responsive                                                    |
 
 ## How it works
 
 1. **Paste or import** — drop in any text that contains email addresses.
 2. **Extract** — EmailLift finds, validates, and deduplicates the addresses locally.
 3. **Filter by provider** — tap provider logos above the output to keep only Gmail, Yahoo, Outlook, Hotmail, iCloud, Proton, AOL, or Live addresses.
-4. **Copy or download** — format the list your way and export it as TXT or CSV.
+4. **Refine quality** — optionally fix a narrowly recognized provider-domain typo, hide role/disposable addresses, or suppress exact emails and domains.
+5. **Copy or download** — format the final list your way and export it as TXT or CSV.
 
 ## Privacy
 
 - All processing happens in your browser. Pasted and imported content is not uploaded.
+- Quality settings and suppression entries stay in the current page session; they are not saved to browser storage or sent to a server.
 - No account, no database, no analytics, no third-party requests at runtime.
 - Strict Content Security Policy and security headers on every page.
 - Read the full [Privacy](https://emaillift.vercel.app/privacy) and [Terms](https://emaillift.vercel.app/terms) pages.
@@ -101,22 +108,24 @@ Vite prints the local development URL. No environment variables or credentials a
 
 ## Scripts
 
-- **`npm run dev`** — Start the local development server
-- **`npm run build`** — Production build into `dist/`
-- **`npm run verify`** — Full gate: format, lint, typecheck, tests, audit, build
-- **`npm test`** — Unit tests (extractor, limits, worker)
-- **`npm run typecheck`** — TypeScript strict check
-
+| Command             | Purpose                                                 |
+| ------------------- | ------------------------------------------------------- |
+| `npm run dev`       | Start the local development server                      |
+| `npm run build`     | Production build into `dist/`                           |
+| `npm run verify`    | Full gate: format, lint, typecheck, tests, audit, build |
+| `npm test`          | Unit tests (extractor, limits, worker)                  |
+| `npm run typecheck` | TypeScript strict check                                 |
 
 ## Limits
 
-- **Combined input** — 5 MiB
-- **Valid email occurrences** — 100,000
-- **Initial output rendering** — 500 addresses (Show all available)
-- **Domain summary rendering** — 10 domains (expandable)
-- **Custom separator** — 8 characters
-- **Group size** — 2–500 addresses
-
+| Limit                    | Value                              |
+| ------------------------ | ---------------------------------- |
+| Combined input           | 5 MiB                              |
+| Valid email occurrences  | 100,000                            |
+| Initial output rendering | 500 addresses (Show all available) |
+| Domain summary rendering | 10 domains (expandable)            |
+| Custom separator         | 8 characters                       |
+| Group size               | 2–500 addresses                    |
 
 ## Project structure
 
@@ -128,6 +137,7 @@ EmailLift/
 ├── src/
 │   ├── extractor.ts      # Extraction, dedupe, filtering, formatting
 │   ├── providers.ts      # Provider logo filter definitions
+│   ├── quality.ts        # Conservative typo correction, role/disposable and suppression rules
 │   ├── main.ts           # Interface and interactions
 │   ├── worker.ts         # Web Worker for large inputs
 │   ├── tokens.css        # Design tokens

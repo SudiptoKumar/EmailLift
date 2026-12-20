@@ -16,6 +16,7 @@ interface FileTile extends CompareFile {
 
 interface CompareHooks {
   recognizeObfuscated: () => boolean;
+  clear: () => void;
   invalidate: () => void;
   complete: (comparison: Comparison) => void;
 }
@@ -82,6 +83,7 @@ export class CompareUI {
       this.pasteIsNew = true;
       this.hadPaste = false;
       this.invalidate();
+      this.hooks.clear();
       this.renderTiles();
       this.renderPasteRole();
       this.updateReady();

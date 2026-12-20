@@ -39,3 +39,104 @@ Authority for the ambiguity guard: IANA root-zone list, version 2026121800, date
 - Lighthouse mobile 95+/100/100/100, complete WCAG 2.2 AA conformance, actual Safari/Firefox, physical Android/iOS devices and assistive-technology combinations. Chromium emulated touch and keyboard verified.
 - Maximum-size real-device pasted-text performance, peak memory, offline-build browser execution, mailbox existence/deliverability and registry changes after pinned snapshot.
 - Actual production Vercel/cache/indexing or GitHub branch equivalence beyond the uploaded live v7 archive. Muse independent audit and final Karn production approval pending. No deployment.
+
+---
+
+# EmailLift v9 — Quality features
+
+Build date: 2026-12-20
+Source base: user-supplied `emaillift-current-source(1).zip` (live v8 source snapshot).
+Scope: exactly the five requested quality additions: known-domain typo correction, role-address hiding, disposable-domain hiding, a session-only suppression list, and an invalid-candidate review list. Extract and Compare remain the two existing modes. No new dependencies, APIs, server routes, or deployment changes.
+
+## UI and state
+
+- Three inline SVG quality tiles follow the eight provider logos and Refine: pencil, briefcase, clock. They share the existing chip dimensions, selected ring/check state, horizontal scrolling, keyboard operation, `aria-pressed`, title and accessible labels.
+- The same three controls appear as switches at the top of the existing Format & filters details section. Tile and switch state are synchronized.
+- Fix domain typos defaults ON, matching the supplied approved design preview. Hide role emails and Hide disposable both default OFF as specified.
+- Quality settings and suppression text are saved in the in-memory mode state separately for Extract and Compare. They are not written to local or session storage.
+- The Output clear control clears provider, Refine, and all three quality toggles; it does not clear the suppression list. The full mode Clear action resets the active mode's quality defaults and suppression text.
+- Invalid candidates are shown only for Extract input, as requested. The count/list is case-insensitively deduplicated; at most 100 candidates render until Show all is selected. The existing extraction invalid-occurrence statistic remains occurrence-based.
+
+## Processing order and comparison semantics
+
+Extract: existing extraction and Smart Rescue -> optional known-domain typo correction -> case-insensitive deduplication -> exact suppression -> optional role hiding -> optional disposable hiding -> Refine/provider/contains/domain/exclude filters -> sort/format.
+
+Compare: existing source extraction and Smart Rescue -> optional typo correction on both OLD and NEW sets -> case-insensitive deduplication -> OLD subtraction -> suppression -> optional role hiding -> optional disposable hiding -> Refine/provider/contains/domain/exclude filters -> sort/format. This means a corrected NEW address can match and be excluded by a corrected OLD address. The Compare `New unique` display follows the final filtered output count; Found in NEW, Duplicates, and Already in OLD remain comparison-source metrics.
+
+All switches and the suppression textarea re-render the current output without re-extracting. Copy and both download formats use the final filtered result. The source extraction result is not overwritten.
+
+## Exact quality rules
+
+### Fix domain typos
+
+- The correction dictionary is a fixed local allowlist of the provider/common domains named in the feature brief, with common Yahoo regional domains and common GMX/Yandex variants included explicitly.
+- A correction is allowed only when the first domain label differs from exactly one known domain label by one adjacent transposition, one missing character, or one extra character, while the remaining domain suffix is identical. There is no arbitrary substitution, fuzzy multi-edit, subdomain rewrite, or custom-domain correction.
+- `.con`, `.cm`, and `.co` are corrected to `.com` only when the domain label before that suffix is an exact known `.com` provider label.
+- If there is not exactly one matching known domain, the original address is retained. Fixed count is the number of distinct source addresses corrected; in Compare it includes distinct corrections across OLD and NEW because both sides must be normalized before subtraction.
+- Addresses are deduplicated again after correction, preserving first-seen spelling and combining occurrence counts.
+
+### Hide role emails
+
+- Uses the exact role-local-part list in the feature brief, case-insensitively.
+- The local-part before the first plus sign is compared, so `info+tag@domain` is treated as `info@domain`.
+- Substrings such as `myinfo@domain` are not hidden.
+
+### Hide disposable
+
+- Uses the exact curated domain list in the feature brief, bundled locally. `simplelogin.co` is deliberately excluded.
+- Exact listed domains and their subdomains are hidden. No external list lookup or deliverability claim is made.
+
+### Suppression list
+
+- Entries are full email addresses (exact match) or whole domains written as `@domain.com` or `domain.com`.
+- Matching is case-insensitive. Domain entries match that exact domain, not arbitrary subdomains.
+- TXT, CSV, and Markdown files can be imported locally. Entries and typed text remain in page memory only; no server, API, cookie, or browser storage is used.
+- Suppression is applied before role/disposable hiding and its count is the number of distinct addresses removed.
+
+### Invalid review
+
+- The existing valid-address extraction expression is unchanged. A separate scanner adds malformed email-like candidates including a trailing `bad@`, adjacent `@@`, missing TLD, missing local part, malformed dots, and spaces around the at-sign.
+- Valid extraction results are not changed by this scanner. The UI list deduplicates candidates case-insensitively and preserves first-seen spelling/order.
+- The invalid list is scoped to Extract input. It is hidden in Compare mode because the requirement specifically defines it for Extract input.
+
+## Verification actually completed
+
+- `node --experimental-strip-types --test tests/*.test.mjs`: PASS, 94/94 tests.
+- Global TypeScript 5.8.3 `tsc --noEmit -p tsconfig.json`: PASS.
+- `npm run typecheck`: PASS, exit 0.
+- `node scripts/audit.mjs` and `npm run audit:tokens`: PASS, no findings. The audit checked SEO/JSON-LD/crawler assets, White At master identity, CSP/security headers, zero runtime dependencies, no third-party API calls, design tokens, and source hygiene.
+- PostCSS parser check of `src/styles.css` and `src/tokens.css`: PASS.
+- Python HTMLParser check: PASS, 98 unique IDs, no duplicates.
+- `PATH=<global TypeScript 5.8.3 bin> npm run build:offline`: PASS. Static fallback output contains 45 files.
+- Offline static module sizes: 22,265 bytes total gzip across 12 JavaScript modules (including workers); CSS 5,628 bytes gzip across `styles.css` and `tokens.css`. These are per-module compressed totals, not the Vite-optimized production bundle.
+- 100,000-address Node benchmark with all quality switches active: extraction 498 ms; quality filtering 1,254 ms in this environment. This is a Node benchmark, not a physical-device result.
+
+## Dependency/toolchain limitation
+
+The supplied archive's dependencies were not installed in this environment. Online `npm ci` timed out. `npm ci --offline` failed with `ENOTCACHED` for `yocto-queue@0.1.0`.
+
+- `npm run verify`: NOT PASS; exit 127 at its first command, `eslint: not found`.
+- `npm run lint`: exit 127, `eslint: not found`.
+- `npm run lint:css`: exit 127, `stylelint: not found`.
+- `npm run format:check`: exit 127, `prettier: not found`.
+- `npm run build`: exit 127, `vite: not found`.
+- `npm run typecheck`: PASS using globally available TypeScript 5.8.3.
+- `npm run test`: PASS, 94/94.
+- `npm run audit:tokens`: PASS.
+- `npm run build:offline`: PASS using globally available TypeScript 5.8.3.
+
+The complete command output is saved under `evidence/*-v9.txt` and `evidence/unit-tests-v9.tap`. The npm dependency lockfile and dependency declarations are unchanged; no new dependency was added.
+
+## NOT VERIFIED
+
+- Full `npm run verify` exit 0. It is blocked by missing local ESLint/Stylelint/Prettier/Vite binaries, not by a reported source-code lint finding.
+- Vite-optimized production build and production bundle budget measurement. The offline static build and per-module gzip measurements are available, but they are not a substitute for Vite's production bundle.
+- Fresh application screenshots and interactive browser click-through. Playwright navigation to local HTTP and file URLs was blocked by the managed Chromium environment (`ERR_BLOCKED_BY_ADMINISTRATOR`), so existing README screenshots were preserved rather than replaced with fabricated images.
+- Full WCAG 2.2 AA audit, Lighthouse, Safari/Firefox, and physical Android/iOS phone testing.
+- Production GitHub/Vercel state. No push, deployment, or live change was made.
+
+README feature descriptions and JSON-LD featureList were updated. Existing README screenshot assets remain unchanged pending Muse's browser screenshots. README and `.github/` are preserved.
+
+## Fresh archive extraction gate
+
+The delivered ZIP was extracted into a clean directory. From that extraction, `npm run test` passed 94/94, `npm run typecheck` passed, `npm run audit:tokens` passed, and `npm run build:offline` passed. `npm run verify` was attempted and exited 127 at `eslint: not found`, matching the local dependency/toolchain limitation above. The exact fresh-extraction results are in `evidence/fresh-extraction-v9.txt`.

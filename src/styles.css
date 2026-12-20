@@ -525,6 +525,93 @@ a:hover {
   gap: var(--space-3);
 }
 
+.settings-section-heading {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.settings-heading-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.setting-count {
+  margin-inline-start: auto;
+  color: var(--color-text-secondary);
+  font-size: var(--font-12);
+  font-variant-numeric: tabular-nums;
+}
+
+.quality-settings-list {
+  border: var(--border-width) solid var(--color-border-soft);
+  border-radius: var(--radius-large);
+  padding: 0 var(--space-4);
+  background: var(--color-surface);
+}
+
+.suppression-input {
+  min-height: var(--suppression-text-min-height);
+  resize: vertical;
+  font-family: var(--font-family);
+}
+
+.suppression-removed-row {
+  min-height: 3.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  border: var(--border-width) solid var(--color-border-soft);
+  border-radius: var(--radius-large);
+  padding: var(--space-2) var(--space-4);
+  color: var(--color-text);
+  font-size: var(--font-14);
+}
+
+.suppression-removed-row output,
+.settings-section-heading output {
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.invalid-list {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: var(--border-width) solid var(--color-border-soft);
+  border-radius: var(--radius-large);
+  background: var(--color-surface-muted);
+  list-style: none;
+}
+
+.invalid-item {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  border-top: var(--border-width) solid var(--color-border-soft);
+  padding: var(--space-3) var(--space-4);
+  color: var(--color-text-secondary);
+  font-size: var(--font-14);
+}
+
+.invalid-item:first-child {
+  border-top: 0;
+}
+
+.invalid-section[hidden],
+.invalid-list[hidden] {
+  display: none;
+}
+
+.invalid-limit-row {
+  align-items: center;
+}
+
 .settings-section-title {
   margin: 0;
   font-size: var(--font-14);

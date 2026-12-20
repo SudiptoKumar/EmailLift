@@ -128,4 +128,6 @@
   --compare-badge-radius: 0.5rem;
 
   --compare-badge-size: 0.6875rem;
+
+  --suppression-text-min-height: 7rem;
 }

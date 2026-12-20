@@ -18,6 +18,7 @@ import type { Comparison } from './compare.ts';
 import { getLimitPresentation } from './limits.ts';
 import { icon } from './icons.ts';
 import { countLabel, isProviderId, type ProviderId } from './providers.ts';
+import { getPresetState, identifyPreset, type PresetId, type PresetState } from './presets.ts';
 import {
   applyComparisonTypoFix,
   applyQualitySettings,
@@ -91,6 +92,8 @@ const clearProvidersButton = byId<HTMLButtonElement>('clear-providers');
 const selectedProviders = new Set<ProviderId>();
 const refineButton = byId<HTMLButtonElement>('refine-toggle');
 const qualityButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-quality]'));
+const presetButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-preset]'));
+let hideFreeMail = false;
 const qualitySwitches = {
   fixDomainTypos: byId<HTMLInputElement>('fix-domain-typos-toggle'),
   hideRoleEmails: byId<HTMLInputElement>('hide-role-emails-toggle'),
@@ -116,6 +119,44 @@ let qualitySettings: QualitySettings = { ...DEFAULT_QUALITY_SETTINGS };
 let showAllInvalid = false;
 let refineEnabled = false;
 
+function currentPresetState(): PresetState {
+  return {
+    fixDomainTypos: qualitySettings.fixDomainTypos,
+    hideRoleEmails: qualitySettings.hideRoleEmails,
+    hideDisposable: qualitySettings.hideDisposable,
+    refine: refineEnabled,
+    providers: [...selectedProviders],
+    hideFreeMail,
+  };
+}
+
+function activePreset(): PresetId {
+  return identifyPreset(currentPresetState());
+}
+
+function syncPresetButtons(): void {
+  const active = activePreset();
+  for (const button of presetButtons) {
+    button.setAttribute('aria-pressed', String(button.dataset.preset === active));
+  }
+}
+
+function applyPreset(preset: Exclude<PresetId, 'custom'>): void {
+  const state = getPresetState(preset);
+  qualitySettings = {
+    ...qualitySettings,
+    fixDomainTypos: state.fixDomainTypos,
+    hideRoleEmails: state.hideRoleEmails,
+    hideDisposable: state.hideDisposable,
+  };
+  refineEnabled = state.refine;
+  hideFreeMail = state.hideFreeMail;
+  selectedProviders.clear();
+  for (const provider of state.providers) selectedProviders.add(provider);
+  syncProviderButtons();
+  refreshVisibleOutput();
+}
+
 function syncProviderButtons(): void {
   for (const button of providerButtons) {
     const provider = button.dataset.provider;
@@ -138,12 +179,8 @@ function syncProviderButtons(): void {
   ][]) {
     control.checked = qualitySettings[key];
   }
-  clearProvidersButton.hidden =
-    selectedProviders.size === 0 &&
-    !refineEnabled &&
-    !qualitySettings.fixDomainTypos &&
-    !qualitySettings.hideRoleEmails &&
-    !qualitySettings.hideDisposable;
+  syncPresetButtons();
+  clearProvidersButton.hidden = activePreset() === 'all';
 }
 
 byId<HTMLSpanElement>('import-icon').innerHTML = icon('upload', 16);
@@ -298,6 +335,7 @@ function getFilterOptions(): FilterOptions {
     groupByDomain: groupDomainToggle.checked,
     providers: [...selectedProviders],
     refine: refineEnabled,
+    hideFreeMail,
   };
 }
 
@@ -614,6 +652,7 @@ function clearAllData(): void {
   excludeFilter.value = '';
   selectedProviders.clear();
   refineEnabled = false;
+  hideFreeMail = false;
   qualitySettings = { ...DEFAULT_QUALITY_SETTINGS };
   suppressionText.value = '';
   showAllInvalid = false;
@@ -844,6 +883,7 @@ function switchMode(next: Mode): void {
   selectedProviders.clear();
   for (const provider of state?.filters.providers ?? []) selectedProviders.add(provider);
   refineEnabled = state?.filters.refine ?? false;
+  hideFreeMail = state?.filters.hideFreeMail ?? false;
   qualitySettings = { ...(state?.quality ?? DEFAULT_QUALITY_SETTINGS) };
   showAllInvalid = state?.showAllInvalid ?? false;
   suppressionText.value = qualitySettings.suppressionText;
@@ -946,6 +986,14 @@ showAllDomainsButton.addEventListener('click', () => {
   if (currentSummary) renderDomains(currentSummary);
 });
 
+for (const button of presetButtons) {
+  button.addEventListener('click', () => {
+    const preset = button.dataset.preset as PresetId | undefined;
+    if (!preset || preset === 'custom') return;
+    applyPreset(preset);
+  });
+}
+
 for (const button of providerButtons) {
   button.addEventListener('click', () => {
     const provider = button.dataset.provider;
@@ -962,17 +1010,8 @@ refineButton.addEventListener('click', () => {
   refreshVisibleOutput();
 });
 clearProvidersButton.addEventListener('click', () => {
-  selectedProviders.clear();
-  refineEnabled = false;
-  qualitySettings = {
-    ...qualitySettings,
-    fixDomainTypos: false,
-    hideRoleEmails: false,
-    hideDisposable: false,
-  };
-  syncProviderButtons();
-  providerButtons[0]?.focus();
-  refreshVisibleOutput();
+  applyPreset('all');
+  presetButtons.find((button) => button.dataset.preset === 'all')?.focus();
 });
 
 function toggleQualitySetting(

@@ -1,4 +1,4 @@
-import { matchesProviders, type ProviderId } from './providers.ts';
+import { isFreeMailDomain, matchesProviders, type ProviderId } from './providers.ts';
 import { rescueGluedDomain } from './rescue.ts';
 
 export const MAX_INPUT_BYTES = 5 * 1024 * 1024;
@@ -34,6 +34,7 @@ export interface FilterOptions {
   groupByDomain: boolean;
   providers?: readonly ProviderId[];
   refine?: boolean;
+  hideFreeMail?: boolean;
 }
 
 export type Separator = 'comma' | 'pipe' | 'colon' | 'newline' | 'semicolon' | 'tab' | 'other';
@@ -227,7 +228,8 @@ function makeFilter(options: FilterOptions): (email: string) => boolean {
       (!domainFilter || domain.includes(domainFilter)) &&
       (!exclude || !normalized.includes(exclude)) &&
       (!options.refine || /^[^.]+\.[^.]+$/.test(domain)) &&
-      matchesProviders(domain, providers)
+      matchesProviders(domain, providers) &&
+      (!options.hideFreeMail || !isFreeMailDomain(domain))
     );
   };
 }

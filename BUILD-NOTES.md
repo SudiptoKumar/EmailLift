@@ -140,3 +140,102 @@ README feature descriptions and JSON-LD featureList were updated. Existing READM
 ## Fresh archive extraction gate
 
 The delivered ZIP was extracted into a clean directory. From that extraction, `npm run test` passed 94/94, `npm run typecheck` passed, `npm run audit:tokens` passed, and `npm run build:offline` passed. `npm run verify` was attempted and exited 127 at `eslint: not found`, matching the local dependency/toolchain limitation above. The exact fresh-extraction results are in `evidence/fresh-extraction-v9.txt`.
+
+---
+
+# EmailLift v10 — Auto presets
+
+Build date: 2026-12-20. Candidate for Muse's independent audit. No push or deployment.
+
+## Source and scope
+
+- Based on the supplied `emaillift-current-source(2).zip`, 936,800 bytes, SHA-256 `a2c6e6d395add18c5f3b24b3e33673c4e03c0141572e95c5a62947093ff58741`.
+- Adds only the five requested preset chips and their preset behavior: All, Clean, Personal, Business, and the non-action Custom state indicator.
+- The same two five-button rows appear above the provider strip in Output and at the top of the existing Format & filters details. Both rows share `aria-pressed` state. They use native buttons, a 44 CSS-pixel minimum height, visible focus, compact horizontal scrolling and hidden scrollbars.
+- Active All/Clean/Personal/Business uses the blue filled state. Active Custom is visually distinguished with a dashed accent border and light accent surface. Custom remains focusable and its click intentionally has no effect.
+- No header navigation, FAQ, new screen, explanatory paragraph, icon, emoji, or dependency was added.
+
+## Exact preset definitions
+
+| Preset   |                                    Fix typos | Hide roles | Hide disposable | Refine | Providers | Hide free-mail |
+| -------- | -------------------------------------------: | ---------: | --------------: | -----: | --------- | -------------: |
+| All      |                                          Off |        Off |             Off |    Off | None      |            Off |
+| Clean    |                                           On |         On |              On |     On | None      |            Off |
+| Personal |                                           On |         On |              On |     On | All eight |            Off |
+| Business |                                           On |        Off |              On |     On | None      |             On |
+| Custom   | Derived from current state; no preset action |            |                 |        |           |                |
+
+- Default load remains the original v9 state: Fix domain typos ON, Hide role emails OFF, Hide disposable OFF, Refine OFF, no provider selected, free-mail visible. This state is Custom.
+- Active preset is derived from actual filter state, not stored as a separate label. Any scoped manual change moves to Custom unless the resulting state exactly matches one of the four presets; returning to an exact preset reactivates its name.
+- Preset scope is only the three quality switches, Refine, provider selection, and the internal free-mail exclusion. Contains/Domain/Exclude, sort, format, lowercase, group-by, suppression text, and invalid review are not changed by presets and do not affect preset identity.
+- Preset state is saved per Extract/Compare mode using the existing `ModeState.filters` snapshot. The internal `hideFreeMail` flag is part of `FilterOptions` and is restored with the other filters.
+- The Output-heading clear x applies the All preset to the preset scope and leaves suppression text untouched. Full Clear remains the existing full reset: clears input/results and suppression, restores the original v9 defaults, and therefore returns to Custom.
+
+## Business free-mail matching
+
+Business uses an independent exact-domain exclusion, composed with provider selection using AND. It does not select any provider logo. This prevents the provider OR rule from accidentally turning Business into a provider preset.
+
+Exact free-mail domains embedded locally: `gmail.com`, `googlemail.com`, `yahoo.com` and supported Yahoo regional forms, `ymail.com`, `outlook.com`, `hotmail.com`, `live.com`, `msn.com`, `icloud.com`, `me.com`, `mac.com`, `proton.me`, `protonmail.com`, `aol.com`, `gmx.com`, `gmx.de`, `gmx.net`, `gmx.at`, `gmx.ch`, `gmx.fr`, `zoho.com`, `zoho.eu`, `zoho.in`, `mail.com`, `yandex.com`, `yandex.ru`, `yandex.net`, `yandex.by`, `yandex.kz`, `yandex.ua`, `yandex.com.tr`, `qq.com`, `163.com`, and `126.com`.
+
+Yahoo regional matching follows the existing Yahoo provider rule. Matching is exact; lookalikes, arbitrary subdomains and suffix strings do not match. No DNS, mailbox, or deliverability checks are performed.
+
+## Preset fixture
+
+Input:
+
+```text
+ana@gmial.com
+info@company.com
+bob@mailinator.com
+cara@yahoo.com
+dan@company.com
+eve@gmail.com.de
+```
+
+Expected results verified by unit tests:
+
+- All: six original addresses; no typo correction or other preset filtering.
+- Clean: `ana@gmail.com`, `cara@yahoo.com`, `dan@company.com`.
+- Personal: `ana@gmail.com`, `cara@yahoo.com`.
+- Business: `info@company.com`, `dan@company.com`.
+- Clean followed by manually switching Hide role emails OFF: Custom, with `info@company.com` restored; four final addresses.
+
+The tests also cover Custom click no-op, active-preset derivation, provider OR combined with free-mail AND, and the clear control preserving suppression data. Per-mode storage/restore is covered by source-level UI assertions; interactive browser testing could not be completed in this environment.
+
+## Verification actually completed
+
+- `tsc --noEmit -p tsconfig.json`: PASS.
+- `node --experimental-strip-types --test tests/*.test.mjs`: PASS, 110/110 tests, zero failures.
+- `npm run audit:tokens`: PASS, no findings. SEO metadata, JSON-LD, sitemap, robots, manifest, White At identity, CSP/security headers, zero runtime dependencies, token-only design and source hygiene checked.
+- `npm run build:offline`: PASS, 52 filesystem entries in the offline static output.
+- CSS syntax: PASS with tinycss2 and PostCSS for both `src/styles.css` and `src/tokens.css`.
+- HTML parse and duplicate-ID audit: PASS for index, Privacy, Terms and 404.
+- No new dependencies. `package.json` and `package-lock.json` remain unchanged.
+- Static-module gzip level 9: JavaScript 23,173 bytes across 13 modules (89,816 raw bytes); CSS 5,757 bytes across styles.css and tokens.css (31,677 raw bytes). Both totals are below the 100 KB JS / 30 KB CSS limits. These are offline static module totals, not Vite's optimized production bundle.
+
+## Toolchain limitation and NOT VERIFIED
+
+- Online `npm ci --no-audit --no-fund` timed out after 120 seconds without completing.
+- `npm ci --offline --no-audit --no-fund`: EXIT 1, `ENOTCACHED` for `yocto-queue@0.1.0`.
+- `npm run verify`: NOT PASS, EXIT 127 at its first command because `eslint` is not installed. Exact output is in `evidence/v10/verify.txt`.
+- `npm run lint:css`: NOT VERIFIED, EXIT 127, `stylelint: not found`.
+- `npm run format:check`: NOT VERIFIED, EXIT 127, `prettier: not found`.
+- `npm run build`: NOT VERIFIED, EXIT 127, `vite: not found`.
+- `npm run typecheck`, unit tests, static audit and offline build did pass independently.
+- Browser screenshot/click-through: NOT VERIFIED. Playwright Chromium navigation to the local test server was blocked with `ERR_BLOCKED_BY_ADMINISTRATOR`; a separate headless file screenshot attempt timed out. No fabricated screenshots were added. Existing README screenshot assets were retained unchanged; README feature descriptions were updated.
+- Lighthouse, full WCAG 2.2 AA conformance, Safari/Firefox and physical Android/iOS testing are NOT VERIFIED.
+- Production Vite bundle size, initial transfer waterfall, live Vercel behavior, deployment and GitHub push were NOT VERIFIED / NOT PERFORMED.
+
+Evidence files are under `evidence/v10/`. No production deployment or repository push was performed.
+
+## Fresh archive extraction check
+
+The packaged `emaillift-v10.zip` was extracted into a new directory. From that fresh extraction:
+
+- `tsc --noEmit -p tsconfig.json`: PASS.
+- `node --experimental-strip-types --test tests/*.test.mjs`: PASS, 110/110.
+- `npm run audit:tokens`: PASS.
+- `npm run build:offline`: PASS, 52 filesystem entries.
+- `npm run verify`: NOT VERIFIED / EXIT 127 at `eslint: not found`, the same dependency installation limitation.
+
+Fresh extraction logs are in `evidence/v10/fresh-extraction-*`.

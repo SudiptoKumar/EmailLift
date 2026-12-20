@@ -44,6 +44,7 @@ or destroy your input the moment you click Extract. EmailLift does the opposite:
 - **Clean Apple-like interface** — one tool, first screen, no clutter, no ads, works from small phones to large desktops.
 - **Provider logo filter** — tap Gmail + Yahoo (or any mix of the 8 providers) and only those addresses stay.
 - **Quality controls** — correct only unambiguous known-provider domain typos, hide exact role addresses and curated disposable domains, and maintain a local suppression list.
+- **Auto presets** — All, Clean, Personal, and Business instantly configure quality, Refine, provider, and free-mail filters; manual changes are identified as Custom.
 - **Invalid review** — inspect distinct malformed email-like candidates from Extract input without changing which valid addresses are extracted.
 
 ## Features
@@ -57,6 +58,7 @@ or destroy your input the moment you click Extract. EmailLift does the opposite:
 | **Refine**             | Last tile in the logo strip — when on, rejects any domain with more than one dot (`@gmail.com.de`, `@yahoo.co.kr`)                                      |
 | **Smart rescue**       | Junk letters glued after a known domain are trimmed (`ana@gmail.comnow` → `ana@gmail.com`)                                                              |
 | **Quality**            | Optional known-domain typo correction, exact role-address filtering, and a bundled disposable-domain filter — all local and switchable                  |
+| **Auto presets**       | All, Clean, Personal, and Business configure quality, Refine, provider, and free-mail filters; Custom tracks manual changes                             |
 | **Suppression**        | Exclude exact email addresses or whole domains from both Extract and Compare output, with session-only entries and local file import                    |
 | **Invalid review**     | Review case-insensitively deduplicated malformed candidates from Extract input, with the list capped until expanded                                     |
 | **Filter**             | Contains, domain, and exclude filters; optional obfuscated-address recognition (`name [at] site [dot] com`), off by default                             |
@@ -71,8 +73,9 @@ or destroy your input the moment you click Extract. EmailLift does the opposite:
 1. **Paste or import** — drop in any text that contains email addresses.
 2. **Extract** — EmailLift finds, validates, and deduplicates the addresses locally.
 3. **Filter by provider** — tap provider logos above the output to keep only Gmail, Yahoo, Outlook, Hotmail, iCloud, Proton, AOL, or Live addresses.
-4. **Refine quality** — optionally fix a narrowly recognized provider-domain typo, hide role/disposable addresses, or suppress exact emails and domains.
-5. **Copy or download** — format the final list your way and export it as TXT or CSV.
+4. **Choose a preset** — apply All, Clean, Personal, or Business, then make any manual changes under Custom.
+5. **Refine quality** — optionally fix a narrowly recognized provider-domain typo, hide role/disposable addresses, or suppress exact emails and domains.
+6. **Copy or download** — format the final list your way and export it as TXT or CSV.
 
 ## Privacy
 

@@ -92,7 +92,8 @@
               "Suppress exact email addresses or whole domains locally in the browser",
               "Review malformed email-like candidates without changing valid extraction",
               "Sort, group, and format extracted addresses",
-              "Download results as TXT or CSV files"
+              "Download results as TXT or CSV files",
+              "Apply All, Clean, Personal, and Business presets to quality and provider filters"
             ],
             "isAccessibleForFree": true,
             "offers": {
@@ -292,8 +293,8 @@
                   class="provider-clear"
                   id="clear-providers"
                   type="button"
-                  title="Clear provider and quality filters"
-                  aria-label="Clear provider and quality filters"
+                  title="Apply All preset"
+                  aria-label="Apply All preset"
                   hidden
                 >
                   <svg
@@ -310,6 +311,28 @@
                   </svg>
                 </button>
               </div>
+            </div>
+            <div class="preset-row" role="group" aria-label="Output presets">
+              <button class="preset-chip" type="button" data-preset="all" aria-pressed="false">
+                All
+              </button>
+              <button class="preset-chip" type="button" data-preset="clean" aria-pressed="false">
+                Clean
+              </button>
+              <button class="preset-chip" type="button" data-preset="personal" aria-pressed="false">
+                Personal
+              </button>
+              <button class="preset-chip" type="button" data-preset="business" aria-pressed="false">
+                Business
+              </button>
+              <button
+                class="preset-chip preset-chip--custom"
+                type="button"
+                data-preset="custom"
+                aria-pressed="true"
+              >
+                Custom
+              </button>
             </div>
             <div class="provider-bar" role="group" aria-label="Filter email output">
               <div class="provider-scroll">
@@ -715,6 +738,28 @@
         <details class="settings-details" id="settings-details">
           <summary class="details-summary">Format &amp; filters</summary>
           <div class="settings-content">
+            <div class="preset-row preset-row--settings" role="group" aria-label="Output presets">
+              <button class="preset-chip" type="button" data-preset="all" aria-pressed="false">
+                All
+              </button>
+              <button class="preset-chip" type="button" data-preset="clean" aria-pressed="false">
+                Clean
+              </button>
+              <button class="preset-chip" type="button" data-preset="personal" aria-pressed="false">
+                Personal
+              </button>
+              <button class="preset-chip" type="button" data-preset="business" aria-pressed="false">
+                Business
+              </button>
+              <button
+                class="preset-chip preset-chip--custom"
+                type="button"
+                data-preset="custom"
+                aria-pressed="true"
+              >
+                Custom
+              </button>
+            </div>
             <section class="settings-section" aria-labelledby="quality-title">
               <h3 class="settings-section-title" id="quality-title">Quality</h3>
               <div class="quality-settings-list" role="group" aria-labelledby="quality-title">

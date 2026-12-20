@@ -1028,6 +1028,63 @@ dialog::backdrop {
   }
 }
 
+.preset-row {
+  display: flex;
+  min-width: 0;
+  gap: var(--space-1);
+  overflow: hidden;
+  padding-block: var(--space-1);
+  scrollbar-width: none;
+  overscroll-behavior-inline: contain;
+}
+
+.preset-row::-webkit-scrollbar {
+  display: none;
+}
+
+.preset-chip {
+  min-width: 0;
+  min-height: var(--control-min);
+  flex: 1 1 0;
+  border: var(--border-width) solid var(--color-control-border);
+  border-radius: var(--radius-pill);
+  padding-inline: var(--space-1);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  font-size: var(--font-13, var(--font-14));
+  font-weight: 600;
+  white-space: nowrap;
+  transition:
+    background var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.preset-chip[aria-pressed='true'] {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-surface);
+}
+
+.preset-chip--custom[aria-pressed='true'] {
+  border-style: dashed;
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+
+.preset-chip:hover {
+  border-color: var(--color-accent);
+}
+
+.preset-chip:focus-visible {
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: 0.125rem;
+}
+
+.preset-row--settings {
+  margin-block-end: var(--space-1);
+}
+
 .provider-bar {
   display: flex;
   align-items: center;

@@ -45,8 +45,9 @@ test('quality state is preserved by mode and the output clear control clears all
   );
   assert.match(
     main,
-    /fixDomainTypos:\s*false,[\s\S]*?hideRoleEmails:\s*false,[\s\S]*?hideDisposable:\s*false/,
+    /clearProvidersButton\.addEventListener\('click',[\s\S]*?applyPreset\('all'\)/,
   );
+  assert.match(main, /function applyPreset[\s\S]*?suppressionText/);
   assert.match(
     main,
     /function clearAllData\(\): void[\s\S]*?qualitySettings = \{ \.\.\.DEFAULT_QUALITY_SETTINGS \}/,

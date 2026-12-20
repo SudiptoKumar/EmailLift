@@ -42,3 +42,45 @@ export function matchesProviders(domain: string, selected: readonly ProviderId[]
 export function countLabel(count: number, singular: string, plural = singular + 's'): string {
   return `${count.toLocaleString('en-US')} ${count === 1 ? singular : plural}`;
 }
+
+const FREE_MAIL_DOMAINS = new Set([
+  'gmail.com',
+  'googlemail.com',
+  'yahoo.com',
+  'ymail.com',
+  'outlook.com',
+  'hotmail.com',
+  'live.com',
+  'msn.com',
+  'icloud.com',
+  'me.com',
+  'mac.com',
+  'proton.me',
+  'protonmail.com',
+  'aol.com',
+  'gmx.com',
+  'gmx.de',
+  'gmx.net',
+  'gmx.at',
+  'gmx.ch',
+  'gmx.fr',
+  'zoho.com',
+  'zoho.eu',
+  'zoho.in',
+  'mail.com',
+  'yandex.com',
+  'yandex.ru',
+  'yandex.net',
+  'yandex.by',
+  'yandex.kz',
+  'yandex.ua',
+  'yandex.com.tr',
+  'qq.com',
+  '163.com',
+  '126.com',
+]);
+
+export function isFreeMailDomain(domain: string): boolean {
+  const normalized = domain.toLowerCase();
+  return FREE_MAIL_DOMAINS.has(normalized) || /^yahoo\.(?:(?:co|com)\.)?[a-z]{2}$/.test(normalized);
+}

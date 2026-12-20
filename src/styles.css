@@ -1029,30 +1029,27 @@ dialog::backdrop {
 }
 
 .preset-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   min-width: 0;
   gap: var(--space-1);
-  overflow: hidden;
-  padding-block: var(--space-1);
-  scrollbar-width: none;
-  overscroll-behavior-inline: contain;
-}
-
-.preset-row::-webkit-scrollbar {
-  display: none;
+  padding: var(--space-1);
+  border: var(--border-width) solid var(--color-border-soft);
+  border-radius: var(--radius-pill);
+  background: var(--color-canvas);
 }
 
 .preset-chip {
   min-width: 0;
   min-height: var(--control-min);
-  flex: 1 1 0;
-  border: var(--border-width) solid var(--color-control-border);
+  border: var(--border-width) solid transparent;
   border-radius: var(--radius-pill);
-  padding-inline: var(--space-1);
-  background: var(--color-surface);
+  padding-inline: 0;
+  background: transparent;
   color: var(--color-text-secondary);
-  font-size: var(--font-13, var(--font-14));
+  font-size: var(--font-12);
   font-weight: 600;
+  letter-spacing: -0.01em;
   white-space: nowrap;
   transition:
     background var(--transition-fast),
@@ -1073,7 +1070,15 @@ dialog::backdrop {
 }
 
 .preset-chip:hover {
-  border-color: var(--color-accent);
+  color: var(--color-text);
+}
+
+.preset-chip[aria-pressed='true']:hover {
+  color: var(--color-surface);
+}
+
+.preset-chip--custom[aria-pressed='true']:hover {
+  color: var(--color-accent);
 }
 
 .preset-chip:focus-visible {

@@ -46,7 +46,10 @@ test('Custom remains focusable and its click is intentionally a no-op', () => {
 
 test('preset chips have 44-pixel token minimum, visible focus and hidden scrollbars', () => {
   assert.match(css, /\.preset-chip\s*\{[\s\S]*?min-height:\s*var\(--control-min\)/);
-  assert.match(css, /\.preset-row::-webkit-scrollbar\s*\{\s*display:\s*none/s);
+  assert.match(
+    css,
+    /\.preset-row\s*\{[^}]*grid-template-columns:\s*repeat\(5, minmax\(0, 1fr\)\)/s,
+  );
   assert.match(css, /\.preset-chip:focus-visible/);
   assert.match(css, /\.preset-chip--custom\[aria-pressed='true'\]/);
   assert.doesNotMatch(css, /linear-gradient\s*\(|backdrop-filter\s*:/i);

@@ -8,19 +8,23 @@ const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
 
 const presetNames = ['all', 'clean', 'personal', 'business', 'custom'];
 
-test('preset chips appear above provider logos and at the top of Format & filters', () => {
-  const outputRow = html.indexOf('class="preset-row"');
+test('preset icon in app icon strip and chips at top of Format & filters, no Output preset box', () => {
   const providerRow = html.indexOf('class="provider-bar"');
+  const presetIcon = html.indexOf('id="preset-menu-button"');
+  const gmail = html.indexOf('data-provider="gmail"');
   const settingsRow = html.indexOf('class="preset-row preset-row--settings"');
   const qualitySection = html.indexOf('id="quality-title"');
-  assert.ok(outputRow > 0 && outputRow < providerRow);
+  assert.ok(providerRow > 0 && presetIcon > providerRow && presetIcon < gmail);
   assert.ok(settingsRow > 0 && settingsRow < qualitySection);
-  assert.equal([...html.matchAll(/data-preset=/g)].length, 10);
+  assert.equal([...html.matchAll(/class="preset-row"/g)].length, 0);
+  assert.equal([...html.matchAll(/data-preset=/g)].length, 5);
+  assert.equal([...html.matchAll(/data-preset-menu=/g)].length, 5);
 });
 
-test('both rows expose the five named native buttons', () => {
+test('settings row and icon menu expose the five named native buttons', () => {
   for (const name of presetNames) {
-    assert.equal([...html.matchAll(new RegExp(`data-preset="${name}"`, 'g'))].length, 2);
+    assert.equal([...html.matchAll(new RegExp(`data-preset="${name}"`, 'g'))].length, 1);
+    assert.equal([...html.matchAll(new RegExp(`data-preset-menu="${name}"`, 'g'))].length, 1);
   }
   assert.match(html, /data-preset="custom"[\s\S]*?>\s*Custom\s*<\/button>/);
 });

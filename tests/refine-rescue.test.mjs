@@ -189,9 +189,10 @@ test('inline Refine button is last, shares chip/check styles and has accessible 
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const strip = html.match(/class="provider-scroll">([\s\S]*?)<\/div>/)[1];
   const buttons = [...strip.matchAll(/<button[\s\S]*?<\/button>/g)].map((match) => match[0]);
-  assert.equal(buttons.length, 12);
-  assert.match(buttons[7], /data-provider="live"/);
-  const last = buttons[8];
+  assert.equal(buttons.length, 13);
+  assert.match(buttons[0], /id="preset-menu-button"/);
+  assert.match(buttons[8], /data-provider="live"/);
+  const last = buttons[9];
   for (const attribute of [
     'id="refine-toggle"',
     'class="provider-chip"',
@@ -205,7 +206,7 @@ test('inline Refine button is last, shares chip/check styles and has accessible 
   }
   assert.match(last, /<svg/);
   assert.doesNotMatch(last, /<img|\bdata-provider=|\btabindex=/);
-  assert.match(buttons[9], /data-quality="fixDomainTypos"/);
-  assert.match(buttons[10], /data-quality="hideRoleEmails"/);
-  assert.match(buttons[11], /data-quality="hideDisposable"/);
+  assert.match(buttons[10], /data-quality="fixDomainTypos"/);
+  assert.match(buttons[11], /data-quality="hideRoleEmails"/);
+  assert.match(buttons[12], /data-quality="hideDisposable"/);
 });

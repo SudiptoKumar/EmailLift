@@ -9,12 +9,12 @@ const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
 test('quality tiles follow Refine and use accessible inline SVG buttons', () => {
   const strip = html.match(/class="provider-scroll">([\s\S]*?)<\/div>/)?.[1] ?? '';
   const buttons = [...strip.matchAll(/<button[\s\S]*?<\/button>/g)].map((match) => match[0]);
-  assert.equal(buttons.length, 12);
-  assert.match(buttons[8], /id="refine-toggle"/);
-  assert.match(buttons[9], /data-quality="fixDomainTypos"/);
-  assert.match(buttons[10], /data-quality="hideRoleEmails"/);
-  assert.match(buttons[11], /data-quality="hideDisposable"/);
-  for (const button of buttons.slice(9)) {
+  assert.equal(buttons.length, 13);
+  assert.match(buttons[9], /id="refine-toggle"/);
+  assert.match(buttons[10], /data-quality="fixDomainTypos"/);
+  assert.match(buttons[11], /data-quality="hideRoleEmails"/);
+  assert.match(buttons[12], /data-quality="hideDisposable"/);
+  for (const button of buttons.slice(10)) {
     assert.match(button, /class="provider-chip quality-chip"/);
     assert.match(button, /aria-label=/);
     assert.match(button, /title=/);

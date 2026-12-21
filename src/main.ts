@@ -93,6 +93,11 @@ const selectedProviders = new Set<ProviderId>();
 const refineButton = byId<HTMLButtonElement>('refine-toggle');
 const qualityButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-quality]'));
 const presetButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-preset]'));
+const presetMenuButton = byId<HTMLButtonElement>('preset-menu-button');
+const presetMenu = byId<HTMLDivElement>('preset-menu');
+const presetMenuButtons = Array.from(
+  document.querySelectorAll<HTMLButtonElement>('[data-preset-menu]'),
+);
 let hideFreeMail = false;
 const qualitySwitches = {
   fixDomainTypos: byId<HTMLInputElement>('fix-domain-typos-toggle'),
@@ -139,6 +144,16 @@ function syncPresetButtons(): void {
   for (const button of presetButtons) {
     button.setAttribute('aria-pressed', String(button.dataset.preset === active));
   }
+  for (const button of presetMenuButtons) {
+    button.setAttribute('aria-checked', String(button.dataset.presetMenu === active));
+  }
+  presetMenuButton.setAttribute('aria-label', `Presets: ${active}`);
+  presetMenuButton.title = `Presets: ${active}`;
+}
+
+function closePresetMenu(): void {
+  presetMenu.hidden = true;
+  presetMenuButton.setAttribute('aria-expanded', 'false');
 }
 
 function applyPreset(preset: Exclude<PresetId, 'custom'>): void {
@@ -993,6 +1008,40 @@ for (const button of presetButtons) {
     applyPreset(preset);
   });
 }
+presetMenuButton.addEventListener('click', () => {
+  const open = presetMenu.hidden;
+  presetMenu.hidden = !open;
+  presetMenuButton.setAttribute('aria-expanded', String(open));
+  if (open) {
+    presetMenuButtons.find((button) => button.getAttribute('aria-checked') === 'true')?.focus();
+  }
+});
+for (const button of presetMenuButtons) {
+  button.addEventListener('click', () => {
+    const preset = button.dataset.presetMenu as PresetId | undefined;
+    closePresetMenu();
+    presetMenuButton.focus();
+    if (!preset || preset === 'custom') return;
+    applyPreset(preset);
+  });
+}
+document.addEventListener('click', (event) => {
+  if (presetMenu.hidden) return;
+  if (
+    event.target instanceof Node &&
+    !presetMenu.contains(event.target) &&
+    event.target !== presetMenuButton &&
+    !presetMenuButton.contains(event.target)
+  ) {
+    closePresetMenu();
+  }
+});
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && !presetMenu.hidden) {
+    closePresetMenu();
+    presetMenuButton.focus();
+  }
+});
 
 for (const button of providerButtons) {
   button.addEventListener('click', () => {

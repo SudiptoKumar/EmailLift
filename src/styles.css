@@ -1542,3 +1542,9 @@ dialog::backdrop {
   outline: var(--focus-width) solid var(--color-focus);
   outline-offset: 0.125rem;
 }
+
+.domain-summary-count {
+  margin-left: auto;
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}

@@ -49,24 +49,24 @@ or destroy your input the moment you click Extract. EmailLift does the opposite:
 
 ## Features
 
-| Area                   | What you get                                                                                                                                            |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Extract**            | Paste text, drag and drop, or import `.txt`, `.csv`, and `.md` files (multiple files append)                                                            |
-| **Deduplicate**        | Case-insensitive, first-seen spelling kept, `name+tag@` treated as its own address                                                                      |
-| **Provider filter**    | One-tap logo chips for Gmail, Yahoo, Outlook, Hotmail, iCloud, Proton, AOL, and Live — multi-select, none selected means all                            |
-| **Compare new vs old** | Upload up to 10 files, tap square tiles to mark multiple NEW (unselected = OLD), paste toggleable NEW/OLD — output only unique emails in NEW not in OLD |
-| **Refine**             | Last tile in the logo strip — when on, rejects any domain with more than one dot (`@gmail.com.de`, `@yahoo.co.kr`)                                      |
-| **Smart rescue**       | Junk letters glued after a known domain are trimmed (`ana@gmail.comnow` → `ana@gmail.com`)                                                              |
-| **Quality**            | Optional known-domain typo correction, exact role-address filtering, and a bundled disposable-domain filter — all local and switchable                  |
-| **Auto presets**       | All, Clean, Personal, and Business configure quality, Refine, provider, and free-mail filters; Custom tracks manual changes                             |
-| **Suppression**        | Exclude exact email addresses or whole domains from both Extract and Compare output, with session-only entries and local file import                    |
-| **Invalid review**     | Review case-insensitively deduplicated malformed candidates from Extract input, with the list capped until expanded                                     |
-| **Filter**             | Contains, domain, and exclude filters; optional obfuscated-address recognition (`name [at] site [dot] com`), off by default                             |
-| **Format**             | Comma, pipe, colon, semicolon, tab, new line, or a custom separator; group-by-N blank lines                                                             |
-| **Sort & group**       | Input order, A–Z, Z–A, group by domain, optional lowercase output                                                                                       |
-| **Export**             | Copy with feedback, select all, download `.txt` or `.csv`                                                                                               |
-| **Insights**           | Found / unique / duplicates / invalid / domain counts, plus a domain summary                                                                            |
-| **Scale**              | Up to 5 MiB input and 100,000 addresses; large jobs run in a Web Worker so the page stays responsive                                                    |
+| Area                   | What you get                                                                                                                                             |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Extract**            | Paste text, drag and drop, or import `.txt`, `.csv`, and `.md` files (multiple files append)                                                             |
+| **Deduplicate**        | Case-insensitive, first-seen spelling kept, `name+tag@` treated as its own address                                                                       |
+| **Provider filter**    | One-tap logo chips for Gmail, Yahoo, Outlook, Hotmail, iCloud, Proton, AOL, and Live — multi-select, none selected means all                             |
+| **Compare new vs old** | Upload up to 10 files, tap square tiles to mark multiple NEW (unselected = OLD), pasted text counts as NEW — output only unique emails in NEW not in OLD |
+| **Refine**             | Last tile in the logo strip — when on, rejects any domain with more than one dot (`@gmail.com.de`, `@yahoo.co.kr`)                                       |
+| **Smart rescue**       | Junk letters glued after a known domain are trimmed (`ana@gmail.comnow` → `ana@gmail.com`)                                                               |
+| **Quality**            | Optional known-domain typo correction, exact role-address filtering, and a bundled disposable-domain filter — all local and switchable                   |
+| **Auto presets**       | All, Clean, Personal, and Business configure quality, Refine, provider, and free-mail filters; Custom tracks manual changes                              |
+| **Suppression**        | Exclude exact email addresses or whole domains from both Extract and Compare output, with session-only entries and local file import                     |
+| **Invalid review**     | Review case-insensitively deduplicated malformed candidates from Extract input, with the list capped until expanded                                      |
+| **Filter**             | Contains, domain, and exclude filters; optional obfuscated-address recognition (`name [at] site [dot] com`), off by default                              |
+| **Format**             | Comma, pipe, colon, semicolon, tab, new line, or a custom separator; group-by-N blank lines                                                              |
+| **Sort & group**       | Input order, A–Z, Z–A, group by domain, optional lowercase output                                                                                        |
+| **Export**             | Copy with feedback, select all, download `.txt` or `.csv`                                                                                                |
+| **Insights**           | Found / unique / duplicates / invalid / domain counts, plus a domain summary                                                                             |
+| **Scale**              | Up to 5 MiB input and 100,000 addresses; large jobs run in a Web Worker so the page stays responsive                                                     |
 
 ## How it works
 

@@ -35,15 +35,12 @@ export class CompareUI {
   private requestId = 0;
   private worker: Worker | null = null;
   private busy = false;
-  private pasteIsNew = true;
-  private hadPaste = false;
   private readonly panel = element<HTMLElement>('compare-panel');
   private readonly list = element<HTMLDivElement>('compare-files');
   private readonly track = element<HTMLDivElement>('compare-track');
   private readonly input = element<HTMLInputElement>('compare-file-input');
   private readonly importButton = element<HTMLButtonElement>('compare-import');
   private readonly paste = element<HTMLTextAreaElement>('compare-paste');
-  private readonly pasteRole = element<HTMLButtonElement>('compare-paste-role');
   private readonly findButton = element<HTMLButtonElement>('compare-button');
   private readonly stats = element<HTMLDivElement>('compare-stats');
   private readonly status = element<HTMLParagraphElement>('compare-status');
@@ -63,32 +60,18 @@ export class CompareUI {
       this.import(Array.from(event.dataTransfer?.files ?? []));
     });
     this.paste.addEventListener('input', () => {
-      const hasPaste = Boolean(this.paste.value.trim());
-      if (!hasPaste && this.hadPaste) this.pasteIsNew = true;
-      this.hadPaste = hasPaste;
       this.invalidate();
-      this.renderPasteRole();
-      this.updateReady();
-    });
-    this.pasteRole.addEventListener('click', () => {
-      this.pasteIsNew = !this.pasteIsNew;
-      this.invalidate();
-      this.renderPasteRole();
       this.updateReady();
     });
     this.findButton.addEventListener('click', () => this.compare());
     element<HTMLButtonElement>('compare-clear').addEventListener('click', () => {
       this.files = [];
       this.paste.value = '';
-      this.pasteIsNew = true;
-      this.hadPaste = false;
       this.invalidate();
       this.hooks.clear();
       this.renderTiles();
-      this.renderPasteRole();
       this.updateReady();
     });
-    this.renderPasteRole();
     this.updateReady();
   }
 
@@ -143,10 +126,7 @@ export class CompareUI {
   }
 
   private hasNew(): boolean {
-    return (
-      this.files.some((entry) => entry.isNew) ||
-      (this.pasteIsNew && Boolean(this.paste.value.trim()))
-    );
+    return this.files.some((entry) => entry.isNew) || Boolean(this.paste.value.trim());
   }
 
   private updateReady(report = true): void {
@@ -162,7 +142,7 @@ export class CompareUI {
       this.paste.setAttribute('aria-invalid', 'true');
       message = error instanceof Error ? error.message : 'Check your sources.';
     }
-    this.findButton.disabled = this.busy || invalid || !this.hasNew();
+    this.findButton.disabled = this.busy || invalid;
     this.importButton.disabled = this.busy || this.files.length >= MAX_COMPARE_FILES;
     if (report && !this.busy) this.setStatus(message, invalid);
   }
@@ -172,13 +152,6 @@ export class CompareUI {
     this.findButton.setAttribute('aria-busy', String(busy));
     this.findButton.textContent = busy ? 'Processing…' : 'Find new emails';
     this.updateReady(false);
-  }
-
-  private renderPasteRole(): void {
-    this.pasteRole.setAttribute('aria-pressed', String(this.pasteIsNew));
-    this.pasteRole.setAttribute('aria-label', `Pasted text is ${this.pasteIsNew ? 'NEW' : 'OLD'}`);
-    const badge = this.pasteRole.firstElementChild;
-    if (badge) badge.textContent = this.pasteIsNew ? 'NEW' : 'OLD';
   }
 
   private renderTiles(focusId?: number): void {
@@ -290,7 +263,7 @@ export class CompareUI {
         id,
         files: files.map(({ id: fileId, file, isNew }) => ({ id: fileId, file, isNew })),
         paste: this.paste.value,
-        pasteIsNew: this.pasteIsNew,
+        pasteIsNew: true,
         recognizeObfuscated: this.hooks.recognizeObfuscated(),
         action,
       };
@@ -333,7 +306,11 @@ export class CompareUI {
   }
 
   private compare(): void {
-    if (!this.hasNew() || this.busy) return;
+    if (this.busy) return;
+    if (!this.hasNew()) {
+      this.setStatus('Paste text or import files first.', true);
+      return;
+    }
     this.request('compare', this.files, (outcome) => {
       this.applyFiles(this.files, outcome);
       const comparison = outcome.comparison;

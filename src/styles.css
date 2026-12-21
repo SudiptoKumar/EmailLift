@@ -1368,8 +1368,7 @@ dialog::backdrop {
   text-overflow: ellipsis;
 }
 
-.compare-remove,
-.compare-paste-toggle {
+.compare-remove {
   position: absolute;
   z-index: 1;
   inset-block-start: 0;
@@ -1396,12 +1395,7 @@ dialog::backdrop {
 
 .compare-paste {
   min-height: var(--compare-paste-min);
-  padding-inline-end: calc(var(--control-min) + var(--space-2));
   resize: vertical;
-}
-
-.compare-paste-toggle {
-  min-width: calc(var(--control-min) + var(--space-2));
 }
 
 .compare-stats {

@@ -776,11 +776,11 @@ async function downloadFile(content: string, filename: string, mimeType: string)
   if (Capacitor.isNativePlatform()) {
     try {
       await nativeExport.saveFile({ content, filename, mimeType });
-      setStatus(`${filename} saved.`, 'success');
+      setStatus(`${filename} downloaded.`, 'success');
     } catch (error) {
       const message = error instanceof Error ? error.message : '';
       setStatus(
-        message.includes('cancelled') ? 'Export cancelled.' : 'Export could not be saved.',
+        message.includes('cancelled') ? 'Download cancelled.' : 'Download could not be saved.',
         message.includes('cancelled') ? 'normal' : 'error',
       );
     }

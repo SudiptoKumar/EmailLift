@@ -15,9 +15,9 @@ Nothing you paste is uploaded. There is no account, no tracking, and no server p
 [![Privacy](https://img.shields.io/badge/Processing-100%25%20in%20browser-111827?style=for-the-badge)](#privacy)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?style=for-the-badge&logo=typescript&logoColor=white)](#tech-stack)
 [![Vite](https://img.shields.io/badge/Vite-7-646cff?style=for-the-badge&logo=vite&logoColor=white)](#tech-stack)
-[![Android app](https://img.shields.io/badge/Android%20app-Full%20offline-16a34a?style=for-the-badge&logo=android&logoColor=white)](https://github.com/SudiptoKumar/EmailLift/releases/tag/app-v1.0.2)
+[![Android app](https://img.shields.io/badge/Android%20app-Full%20offline-16a34a?style=for-the-badge&logo=android&logoColor=white)](https://github.com/SudiptoKumar/EmailLift/releases/tag/app-v1.0.3)
 
-[**Try EmailLift**](https://emaillift.vercel.app) · [**Download Android app**](https://github.com/SudiptoKumar/EmailLift/releases/tag/app-v1.0.2) · [Privacy](https://emaillift.vercel.app/privacy) · [Terms](https://emaillift.vercel.app/terms)
+[**Try EmailLift**](https://emaillift.vercel.app) · [**Download Android app**](https://github.com/SudiptoKumar/EmailLift/releases/tag/app-v1.0.3) · [Privacy](https://emaillift.vercel.app/privacy) · [Terms](https://emaillift.vercel.app/terms)
 
 </div>
 

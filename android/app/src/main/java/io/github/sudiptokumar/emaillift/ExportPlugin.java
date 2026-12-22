@@ -1,14 +1,15 @@
 package io.github.sudiptokumar.emaillift;
 
 import android.Manifest;
-import android.app.Activity;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
+import android.content.ContentValues;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
-import androidx.activity.result.ActivityResult;
+import android.os.Environment;
+import android.provider.MediaStore;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
 import com.getcapacitor.JSObject;
@@ -16,16 +17,20 @@ import com.getcapacitor.PermissionState;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
-import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 
 @CapacitorPlugin(
     name = "EmailLiftExport",
-    permissions = @Permission(alias = "notifications", strings = { Manifest.permission.POST_NOTIFICATIONS })
+    permissions = {
+        @Permission(alias = "notifications", strings = { Manifest.permission.POST_NOTIFICATIONS }),
+        @Permission(alias = "storage", strings = { Manifest.permission.WRITE_EXTERNAL_STORAGE })
+    }
 )
 public class ExportPlugin extends Plugin {
 
@@ -42,52 +47,75 @@ public class ExportPlugin extends Plugin {
             Build.VERSION.SDK_INT >= 33 &&
             getPermissionState("notifications") != PermissionState.GRANTED
         ) {
-            requestPermissionForAlias("notifications", call, "notificationPermissionResult");
+            requestPermissionForAlias("notifications", call, "permissionResult");
+        } else if (
+            Build.VERSION.SDK_INT < 29 && getPermissionState("storage") != PermissionState.GRANTED
+        ) {
+            requestPermissionForAlias("storage", call, "permissionResult");
         } else {
-            openSaveDialog(call);
+            download(call);
         }
     }
 
     @PermissionCallback
-    private void notificationPermissionResult(PluginCall call) {
-        openSaveDialog(call);
-    }
-
-    private void openSaveDialog(PluginCall call) {
-        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
-        intent.addCategory(Intent.CATEGORY_OPENABLE);
-        intent.setType(pendingMimeType);
-        intent.putExtra(Intent.EXTRA_TITLE, pendingFilename);
-        startActivityForResult(call, intent, "saveResult");
-    }
-
-    @ActivityCallback
-    private void saveResult(PluginCall call, ActivityResult result) {
-        if (result.getResultCode() != Activity.RESULT_OK || result.getData() == null) {
-            call.reject("cancelled");
+    private void permissionResult(PluginCall call) {
+        if (
+            Build.VERSION.SDK_INT < 29 && getPermissionState("storage") != PermissionState.GRANTED
+        ) {
+            call.reject("Storage permission needed for download");
             return;
         }
-        Uri uri = result.getData().getData();
-        if (uri == null) {
-            call.reject("cancelled");
-            return;
+        download(call);
+    }
+
+    private void download(PluginCall call) {
+        try {
+            Uri uri = Build.VERSION.SDK_INT >= 29 ? downloadModern() : downloadLegacy();
+            showDownloadNotification(uri);
+            JSObject response = new JSObject();
+            response.put("saved", true);
+            response.put("filename", pendingFilename);
+            call.resolve(response);
+        } catch (Exception error) {
+            call.reject("Download could not be saved");
         }
+    }
+
+    private Uri downloadModern() throws Exception {
+        ContentValues values = new ContentValues();
+        values.put(MediaStore.Downloads.DISPLAY_NAME, pendingFilename);
+        values.put(MediaStore.Downloads.MIME_TYPE, pendingMimeType);
+        values.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+        values.put(MediaStore.Downloads.IS_PENDING, 1);
+        Uri uri = getContext()
+            .getContentResolver()
+            .insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+        if (uri == null) throw new IllegalStateException("No download uri");
         try (OutputStream output = getContext().getContentResolver().openOutputStream(uri)) {
             if (output == null) throw new IllegalStateException("No output stream");
             output.write(pendingContent.getBytes(StandardCharsets.UTF_8));
             output.flush();
-        } catch (Exception error) {
-            call.reject("Could not save file");
-            return;
         }
-        showSavedNotification(uri);
-        JSObject response = new JSObject();
-        response.put("saved", true);
-        response.put("filename", pendingFilename);
-        call.resolve(response);
+        values.clear();
+        values.put(MediaStore.Downloads.IS_PENDING, 0);
+        getContext().getContentResolver().update(uri, values, null, null);
+        return uri;
     }
 
-    private void showSavedNotification(Uri uri) {
+    private Uri downloadLegacy() throws Exception {
+        File directory = Environment.getExternalStoragePublicDirectory(
+            Environment.DIRECTORY_DOWNLOADS
+        );
+        if (!directory.exists()) directory.mkdirs();
+        File file = new File(directory, pendingFilename);
+        try (FileOutputStream output = new FileOutputStream(file)) {
+            output.write(pendingContent.getBytes(StandardCharsets.UTF_8));
+            output.flush();
+        }
+        return Uri.fromFile(file);
+    }
+
+    private void showDownloadNotification(Uri uri) {
         NotificationManager manager = getContext().getSystemService(NotificationManager.class);
         if (manager == null) return;
         String channelId = "downloads";
@@ -97,7 +125,7 @@ public class ExportPlugin extends Plugin {
                 "Downloads",
                 NotificationManager.IMPORTANCE_DEFAULT
             );
-            channel.setDescription("EmailLift export notifications");
+            channel.setDescription("EmailLift download notifications");
             manager.createNotificationChannel(channel);
         }
         Intent openIntent = new Intent(Intent.ACTION_VIEW);
@@ -110,10 +138,12 @@ public class ExportPlugin extends Plugin {
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
         );
         NotificationCompat.Builder builder = new NotificationCompat.Builder(getContext(), channelId)
-            .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle("EmailLift export saved")
+            .setSmallIcon(R.drawable.ic_stat_emaillift)
+            .setContentTitle("Download complete")
             .setContentText(pendingFilename)
-            .setStyle(new NotificationCompat.BigTextStyle().bigText(pendingFilename + " saved"))
+            .setStyle(
+                new NotificationCompat.BigTextStyle().bigText(pendingFilename + " downloaded")
+            )
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT);

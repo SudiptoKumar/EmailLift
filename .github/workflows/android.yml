@@ -1,0 +1,74 @@
+name: Android app
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'android/**'
+      - 'capacitor.config.ts'
+      - 'index.html'
+      - 'public/**'
+      - 'src/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/android.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: npm run verify
+      - run: npx cap sync android
+      - name: Restore signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/emaillift-release.p12"
+          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/emaillift-release.p12" >> "$GITHUB_ENV"
+      - name: Build signed APK
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease
+      - name: Verify APK offline and signer
+        run: |
+          APK=android/app/build/outputs/apk/release/app-release.apk
+          cp "$APK" EmailLift-1.0.0.apk
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --print-certs EmailLift-1.0.0.apk
+          "$ANDROID_HOME/build-tools/37.0.0/aapt" dump permissions EmailLift-1.0.0.apk | tee permissions.txt
+          ! grep -q 'android.permission.INTERNET' permissions.txt
+          sha256sum EmailLift-1.0.0.apk | tee EmailLift-1.0.0.apk.sha256
+          ls -lh EmailLift-1.0.0.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EmailLift-1.0.0-apk
+          path: |
+            EmailLift-1.0.0.apk
+            EmailLift-1.0.0.apk.sha256
+      - name: Publish app release
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create app-v1.0.0 EmailLift-1.0.0.apk EmailLift-1.0.0.apk.sha256 \
+            --title 'EmailLift Android app v1.0.0' \
+            --notes 'Full offline Android app. Same UI and features as emaillift.vercel.app. No internet permission.' \
+            --prerelease || gh release upload app-v1.0.0 EmailLift-1.0.0.apk EmailLift-1.0.0.apk.sha256 --clobber

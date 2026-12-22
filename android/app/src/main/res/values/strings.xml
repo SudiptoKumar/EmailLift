@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">EmailLift</string>
+    <string name="title_activity_main">EmailLift</string>
+    <string name="package_name">io.github.sudiptokumar.emaillift</string>
+    <string name="custom_url_scheme">io.github.sudiptokumar.emaillift</string>
+</resources>

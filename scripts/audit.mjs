@@ -4,7 +4,14 @@ import { fileURLToPath } from 'node:url';
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const tokenFile = 'src/tokens.css';
-const ignoredDirectories = new Set(['.git', 'node_modules', 'dist', '.offline-ts', 'evidence']);
+const ignoredDirectories = new Set([
+  '.git',
+  'node_modules',
+  'dist',
+  '.offline-ts',
+  'evidence',
+  'android',
+]);
 const textExtensions = new Set([
   '.html',
   '.css',
@@ -84,7 +91,11 @@ for (const htmlFile of publicHtmlFiles) {
 }
 
 const packageJson = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'));
-if (packageJson.dependencies) failures.push('Runtime dependencies must remain empty.');
+const runtimeDependencies = Object.keys(packageJson.dependencies ?? {});
+const approvedRuntimeDependencies = new Set(['@capacitor/android', '@capacitor/core']);
+if (runtimeDependencies.some((name) => !approvedRuntimeDependencies.has(name))) {
+  failures.push('Only Capacitor runtime dependencies are approved for the offline app.');
+}
 if (packageJson.devDependencies?.zustand) failures.push('Zustand is not approved.');
 if (files.some((file) => relative(root, file).replaceAll('\\', '/').startsWith('api/'))) {
   failures.push('Unexpected API route found.');
@@ -272,7 +283,7 @@ if (!immutableRule || !immutableRule.source.startsWith('/assets/')) {
 }
 
 findings.push(`Files scanned: ${files.length}`);
-findings.push('Runtime dependencies: 0');
+findings.push('Runtime dependencies: Capacitor only, for the offline Android app');
 findings.push('Third-party network APIs: 0 in scanned source');
 findings.push('Design token grep: checked');
 findings.push('No TODO/FIXME/console/explicit any: checked');

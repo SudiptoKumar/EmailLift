@@ -4,7 +4,7 @@
 
 # EmailLift
 
-**Extract clean email lists from any text — free, private, and entirely in your browser.**
+**Extract clean email lists from any text - free, private, on the web and fully offline in the Android app.**
 
 Paste messy text or drop in a file. EmailLift finds every email address, removes duplicates,
 filters and formats the list, and gives you a clean result to copy or download.
@@ -15,9 +15,9 @@ Nothing you paste is uploaded. There is no account, no tracking, and no server p
 [![Privacy](https://img.shields.io/badge/Processing-100%25%20in%20browser-111827?style=for-the-badge)](#privacy)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?style=for-the-badge&logo=typescript&logoColor=white)](#tech-stack)
 [![Vite](https://img.shields.io/badge/Vite-7-646cff?style=for-the-badge&logo=vite&logoColor=white)](#tech-stack)
-[![Runtime dependencies](https://img.shields.io/badge/Runtime%20dependencies-0-111827?style=for-the-badge)](#tech-stack)
+[![Android app](https://img.shields.io/badge/Android%20app-Full%20offline-16a34a?style=for-the-badge&logo=android&logoColor=white)](https://github.com/SudiptoKumar/EmailLift/releases/tag/app-v1.0.0)
 
-[**Try EmailLift →**](https://emaillift.vercel.app) · [Privacy](https://emaillift.vercel.app/privacy) · [Terms](https://emaillift.vercel.app/terms)
+[**Try EmailLift**](https://emaillift.vercel.app) · [**Download Android app**](https://github.com/SudiptoKumar/EmailLift/releases/tag/app-v1.0.0) · [Privacy](https://emaillift.vercel.app/privacy) · [Terms](https://emaillift.vercel.app/terms)
 
 </div>
 
@@ -90,7 +90,8 @@ and it should only be used with lists you have a legitimate reason to process.
 
 ## Tech stack
 
-- **Vite 7 + strict TypeScript** — no framework, zero runtime dependencies
+- **Vite 7 + strict TypeScript** - no framework, one shared codebase for website and app
+- **Capacitor Android** - exact same UI bundled in the APK, full offline, no internet permission
 - **Custom CSS design tokens** — Apple-like light interface, Lucide-style icons, Inter (self-hosted)
 - **Web Worker** — extraction above 200 KiB or 5,000 lines runs off the main thread
 - **Vercel** — static hosting with strict CSP, HSTS, and immutable caching for hashed assets
@@ -118,6 +119,7 @@ Vite prints the local development URL. No environment variables or credentials a
 | `npm run verify`    | Full gate: format, lint, typecheck, tests, audit, build |
 | `npm test`          | Unit tests (extractor, limits, worker)                  |
 | `npm run typecheck` | TypeScript strict check                                 |
+| `npm run app:sync`  | Build web assets and sync them into the Android app     |
 
 ## Limits
 
@@ -145,6 +147,8 @@ EmailLift/
 │   ├── worker.ts         # Web Worker for large inputs
 │   ├── tokens.css        # Design tokens
 │   └── styles.css        # Component styles
+├── android/              # Capacitor Android app, same UI, full offline
+├── capacitor.config.ts   # App id and bundled web directory
 ├── tests/                # Unit tests
 └── vercel.json           # Headers, CSP, caching, routing
 ```

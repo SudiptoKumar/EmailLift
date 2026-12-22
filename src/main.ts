@@ -17,6 +17,7 @@ import { SAMPLE_TEXT } from './sample.ts';
 import { CompareUI } from './compare-ui.ts';
 import type { Comparison } from './compare.ts';
 import { getLimitPresentation } from './limits.ts';
+import { downloadFilename } from './download-name.ts';
 import { icon } from './icons.ts';
 import { countLabel, isProviderId, type ProviderId } from './providers.ts';
 import { getPresetState, identifyPreset, type PresetId, type PresetState } from './presets.ts';
@@ -1004,7 +1005,7 @@ selectAllButton.addEventListener('click', () => {
 });
 downloadTxtButton.addEventListener('click', () => {
   if (currentFormattedOutput) {
-    void downloadFile(currentFormattedOutput, 'emaillift-emails.txt', 'text/plain;charset=utf-8');
+    void downloadFile(currentFormattedOutput, downloadFilename('txt'), 'text/plain;charset=utf-8');
   }
 });
 downloadCsvButton.addEventListener('click', () => {
@@ -1013,7 +1014,7 @@ downloadCsvButton.addEventListener('click', () => {
     ? currentFilteredEmails.map((email) => email.toLocaleLowerCase('en-US'))
     : currentFilteredEmails;
   const csv = ['email', ...csvEmails.map(csvCell)].join('\r\n');
-  void downloadFile(`\uFEFF${csv}`, 'emaillift-emails.csv', 'text/csv;charset=utf-8');
+  void downloadFile(`\uFEFF${csv}`, downloadFilename('csv'), 'text/csv;charset=utf-8');
 });
 
 showAllButton.addEventListener('click', () => {

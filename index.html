@@ -1078,5 +1078,16 @@
     </dialog>
 
     <script type="module" src="/src/main.ts"></script>
+    <div class="download-toast" id="download-toast" role="status" aria-live="polite" hidden>
+      <span class="download-toast-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" focusable="false">
+          <path d="M20 6 9 17l-5-5" />
+        </svg>
+      </span>
+      <span class="download-toast-copy">
+        <strong id="download-toast-title">Download complete</strong>
+        <span id="download-toast-file"></span>
+      </span>
+    </div>
   </body>
 </html>

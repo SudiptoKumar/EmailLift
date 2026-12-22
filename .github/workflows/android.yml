@@ -51,24 +51,24 @@ jobs:
       - name: Verify APK offline and signer
         run: |
           APK=android/app/build/outputs/apk/release/app-release.apk
-          cp "$APK" EmailLift-1.0.3.apk
-          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --print-certs EmailLift-1.0.3.apk
-          "$ANDROID_HOME/build-tools/37.0.0/aapt" dump permissions EmailLift-1.0.3.apk | tee permissions.txt
+          cp "$APK" EmailLift-1.0.4.apk
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --print-certs EmailLift-1.0.4.apk
+          "$ANDROID_HOME/build-tools/37.0.0/aapt" dump permissions EmailLift-1.0.4.apk | tee permissions.txt
           ! grep -q 'android.permission.INTERNET' permissions.txt
-          sha256sum EmailLift-1.0.3.apk | tee EmailLift-1.0.3.apk.sha256
-          ls -lh EmailLift-1.0.3.apk
+          sha256sum EmailLift-1.0.4.apk | tee EmailLift-1.0.4.apk.sha256
+          ls -lh EmailLift-1.0.4.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: EmailLift-1.0.3-apk
+          name: EmailLift-1.0.4-apk
           path: |
-            EmailLift-1.0.3.apk
-            EmailLift-1.0.3.apk.sha256
+            EmailLift-1.0.4.apk
+            EmailLift-1.0.4.apk.sha256
       - name: Publish app release
         if: github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create app-v1.0.3 EmailLift-1.0.3.apk EmailLift-1.0.3.apk.sha256 \
-            --title 'EmailLift Android app v1.0.3' \
+          gh release create app-v1.0.4 EmailLift-1.0.4.apk EmailLift-1.0.4.apk.sha256 \
+            --title 'EmailLift Android app v1.0.4' \
             --notes 'Full offline Android app. Same UI and features as emaillift.vercel.app. No internet permission.' \
-            --prerelease || gh release upload app-v1.0.3 EmailLift-1.0.3.apk EmailLift-1.0.3.apk.sha256 --clobber
+            --prerelease || gh release upload app-v1.0.4 EmailLift-1.0.4.apk EmailLift-1.0.4.apk.sha256 --clobber

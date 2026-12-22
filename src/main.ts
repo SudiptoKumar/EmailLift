@@ -75,6 +75,9 @@ const copyButton = byId<HTMLButtonElement>('copy-button');
 const selectAllButton = byId<HTMLButtonElement>('select-all-button');
 const downloadTxtButton = byId<HTMLButtonElement>('download-txt-button');
 const downloadCsvButton = byId<HTMLButtonElement>('download-csv-button');
+const downloadToast = byId<HTMLDivElement>('download-toast');
+const downloadToastFile = byId<HTMLSpanElement>('download-toast-file');
+const downloadToastTitle = byId<HTMLElement>('download-toast-title');
 const renderLimitRow = byId<HTMLDivElement>('render-limit-row');
 const renderLimitLabel = byId<HTMLSpanElement>('render-limit-label');
 const showAllButton = byId<HTMLButtonElement>('show-all-button');
@@ -773,11 +776,27 @@ function csvCell(value: string): string {
   return `"${spreadsheetSafe.replace(/"/g, '""')}"`;
 }
 
+let downloadToastTimer = 0;
+
+function showToast(title: string, detail = ''): void {
+  window.clearTimeout(downloadToastTimer);
+  downloadToastTitle.textContent = title;
+  downloadToastFile.textContent = detail;
+  downloadToast.hidden = false;
+  requestAnimationFrame(() => downloadToast.classList.add('is-visible'));
+  downloadToastTimer = window.setTimeout(() => {
+    downloadToast.classList.remove('is-visible');
+    window.setTimeout(() => {
+      downloadToast.hidden = true;
+    }, 240);
+  }, 3000);
+}
+
 async function downloadFile(content: string, filename: string, mimeType: string): Promise<void> {
   if (Capacitor.isNativePlatform()) {
     try {
       await nativeExport.saveFile({ content, filename, mimeType });
-      setStatus(`${filename} downloaded.`, 'success');
+      showToast('Download complete', filename);
     } catch (error) {
       const message = error instanceof Error ? error.message : '';
       setStatus(
@@ -797,7 +816,7 @@ async function downloadFile(content: string, filename: string, mimeType: string)
   anchor.click();
   anchor.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-  setStatus(`${filename} downloaded.`, 'success');
+  showToast('Download complete', filename);
 }
 
 async function copyOutput(): Promise<void> {
@@ -810,7 +829,7 @@ async function copyOutput(): Promise<void> {
     } else {
       throw new Error('Clipboard API unavailable');
     }
-    if (requestedMode === mode) setStatus('Copied to clipboard.', 'success');
+    if (requestedMode === mode) showToast('Copied', 'Emails copied to clipboard');
   } catch {
     if (requestedMode !== mode || content !== currentFormattedOutput) return;
     const preview = outputText.value;
@@ -820,7 +839,7 @@ async function copyOutput(): Promise<void> {
     const copied = document.execCommand('copy');
     outputText.value = preview;
     outputText.setSelectionRange(0, 0);
-    if (copied) setStatus('Copied to clipboard.', 'success');
+    if (copied) showToast('Copied', 'Emails copied to clipboard');
     else setStatus('Copy failed. Select the output and copy it manually.', 'error');
   }
 }
@@ -1214,6 +1233,42 @@ confirmDialog.addEventListener('cancel', () => {
 window.addEventListener('beforeunload', () => {
   activeWorker?.terminate();
   compare.dispose();
+});
+
+document.addEventListener('click', (event) => {
+  const button = (event.target as Element | null)?.closest<HTMLButtonElement>('button');
+  if (!button || button.disabled) return;
+  if (['download-txt-button', 'download-csv-button', 'copy-button'].includes(button.id)) return;
+  window.setTimeout(() => {
+    const label =
+      button.getAttribute('aria-label')?.trim() ||
+      button.title.trim() ||
+      button.textContent?.replace(/\s+/g, ' ').trim() ||
+      'Done';
+    const pressed = button.getAttribute('aria-pressed');
+    const checked = button.getAttribute('aria-checked');
+    if (button.id === 'mode-extract' || button.id === 'mode-compare') {
+      showToast(`${label} mode`, 'Ready');
+    } else if (button.id === 'extract-button') {
+      showToast('Extracting emails', 'Please wait');
+    } else if (button.id === 'compare-button') {
+      showToast('Finding new emails', 'Please wait');
+    } else if (button.id === 'select-all-button') {
+      showToast('Selected', 'All shown emails selected');
+    } else if (button.dataset.preset || button.dataset.presetMenu) {
+      showToast(`${label.replace(/\s*✓$/, '')} preset`, 'Applied');
+    } else if (pressed !== null) {
+      showToast(label, pressed === 'true' ? 'On' : 'Off');
+    } else if (checked !== null) {
+      showToast(label, checked === 'true' ? 'Selected' : 'Not selected');
+    } else if (/import/i.test(label)) {
+      showToast('Choose files', label);
+    } else if (/clear/i.test(label)) {
+      showToast(label, 'Done');
+    } else {
+      showToast(label, 'Done');
+    }
+  }, 0);
 });
 
 syncProviderButtons();

@@ -1,3 +1,4 @@
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import {
   extractEmails,
   filterEmails,
@@ -26,6 +27,16 @@ import {
   type QualityCounts,
   type QualitySettings,
 } from './quality.ts';
+
+interface EmailLiftExportPlugin {
+  saveFile(options: {
+    content: string;
+    filename: string;
+    mimeType: string;
+  }): Promise<{ saved: boolean; filename: string }>;
+}
+
+const nativeExport = registerPlugin<EmailLiftExportPlugin>('EmailLiftExport');
 
 interface WorkerRequest {
   id: number;
@@ -761,7 +772,20 @@ function csvCell(value: string): string {
   return `"${spreadsheetSafe.replace(/"/g, '""')}"`;
 }
 
-function downloadFile(content: string, filename: string, mimeType: string): void {
+async function downloadFile(content: string, filename: string, mimeType: string): Promise<void> {
+  if (Capacitor.isNativePlatform()) {
+    try {
+      await nativeExport.saveFile({ content, filename, mimeType });
+      setStatus(`${filename} saved.`, 'success');
+    } catch (error) {
+      const message = error instanceof Error ? error.message : '';
+      setStatus(
+        message.includes('cancelled') ? 'Export cancelled.' : 'Export could not be saved.',
+        message.includes('cancelled') ? 'normal' : 'error',
+      );
+    }
+    return;
+  }
   const blob = new Blob([content], { type: mimeType });
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
@@ -980,7 +1004,7 @@ selectAllButton.addEventListener('click', () => {
 });
 downloadTxtButton.addEventListener('click', () => {
   if (currentFormattedOutput) {
-    downloadFile(currentFormattedOutput, 'emaillift-emails.txt', 'text/plain;charset=utf-8');
+    void downloadFile(currentFormattedOutput, 'emaillift-emails.txt', 'text/plain;charset=utf-8');
   }
 });
 downloadCsvButton.addEventListener('click', () => {
@@ -989,7 +1013,7 @@ downloadCsvButton.addEventListener('click', () => {
     ? currentFilteredEmails.map((email) => email.toLocaleLowerCase('en-US'))
     : currentFilteredEmails;
   const csv = ['email', ...csvEmails.map(csvCell)].join('\r\n');
-  downloadFile(`\uFEFF${csv}`, 'emaillift-emails.csv', 'text/csv;charset=utf-8');
+  void downloadFile(`\uFEFF${csv}`, 'emaillift-emails.csv', 'text/csv;charset=utf-8');
 });
 
 showAllButton.addEventListener('click', () => {
